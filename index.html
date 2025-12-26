@@ -1,0 +1,1628 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SoodaSmart CRM</title>
+    
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#128C7E">
+
+    <!-- Сканер китепканасы -->
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+    <style>
+        :root {
+            --wa-dark: #075e54;
+            --wa-light: #128c7e;
+            --wa-green: #25d366;
+            --wa-chat-bg: #e5ddd5;
+            --glass-bg: rgba(255, 255, 255, 0.98);
+        }
+
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+            background-color: var(--wa-chat-bg); 
+            background-image: url("https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png");
+            background-size: 400px;
+            margin: 0; 
+            padding-bottom: 90px; 
+            padding-top: 5px;
+            -webkit-tap-highlight-color: transparent; 
+            color: #333;
+        }
+        
+        /* БЛОКИРОВКА ЭКРАНЫ */
+        #paywall-screen {
+            display: none;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.96); z-index: 9999;
+            color: white; text-align: center; padding: 20px; box-sizing: border-box;
+            flex-direction: column; justify-content: center; align-items: center;
+            overflow-y: auto;
+        }
+        .paywall-box {
+            background: white; color: #333; padding: 20px; border-radius: 15px; width: 100%; max-width: 400px; margin: auto;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .qr-img { 
+            width: 220px; height: 220px; margin: 10px auto; display:block; 
+            border: 1px solid #ddd; border-radius: 10px;
+        }
+        .id-badge { 
+            background: #eee; padding: 15px; font-size: 22px; font-weight: 900; color: #333;
+            border-radius: 8px; letter-spacing: 1px; margin: 15px 0; display:block; border: 2px dashed #555; text-transform: uppercase;
+        }
+        .license-input { 
+            width: 100%; padding: 15px; font-size: 20px; margin: 10px 0; border-radius: 10px; 
+            border: 1px solid #ccc; text-align: center; font-weight: bold; box-sizing: border-box; outline:none; 
+        }
+        .license-input:focus { border-color: var(--wa-green); }
+        
+        /* ТИЛ ТАНДОО */
+        .lang-wrapper { 
+            position: absolute; top: 15px; right: 15px; z-index: 50; display: flex; gap: 8px; 
+            background: rgba(255,255,255,0.7); padding: 4px; border-radius: 20px;
+        }
+        .lang-btn { border: none; background: none; border-radius: 50%; width: 28px; height: 28px; font-size: 16px; cursor: pointer; opacity: 0.6; padding: 0; filter: grayscale(100%); }
+        .lang-btn.active { opacity: 1; transform: scale(1.1); filter: grayscale(0%); background: white; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+
+        /* НАВИГАЦИЯ */
+        .nav-bar { 
+            display: flex; justify-content: space-around; 
+            background: white; padding: 8px 0; 
+            position: fixed; bottom: 0; left: 0; width: 100%; z-index: 1000; 
+            box-shadow: 0 -4px 10px rgba(0,0,0,0.1); 
+            border-top-left-radius: 15px; border-top-right-radius: 15px;
+        }
+        .nav-btn { 
+            background: none; border: none; color: #999; 
+            font-size: 10px; font-weight: 600; cursor: pointer; 
+            text-transform: uppercase; display: flex; flex-direction: column; align-items: center; justify-content: center; 
+            transition: 0.2s;
+        }
+        .nav-btn span { font-size: 24px; margin-bottom: 2px; display: block; }
+        .nav-btn.active { color: var(--wa-light); }
+        .nav-btn.active span { transform: translateY(-3px); color: var(--wa-green); }
+        
+        .container { padding: 10px 15px; max-width: 600px; margin: 0 auto; position: relative; }
+        .page { display: none; animation: fadeIn 0.3s ease-out; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        h2 { 
+            color: var(--wa-dark); background: var(--glass-bg); padding: 12px 15px;
+            border-radius: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            margin-top: 0; margin-bottom: 15px; font-size: 18px;
+            display: flex; align-items: center; gap: 10px; border-left: 5px solid var(--wa-light);
+        }
+
+        .app-input, select, textarea { 
+            width: 100%; padding: 12px; margin: 5px 0 12px 0; 
+            border: 1px solid #ddd; border-radius: 10px; 
+            box-sizing: border-box; font-size: 16px; background: #fff; outline: none;
+        }
+        .app-input:focus, select:focus { border-color: var(--wa-light); box-shadow: 0 0 0 2px rgba(18, 140, 126, 0.2); }
+        
+        label { font-weight: 700; font-size: 13px; color: #444; margin-left: 2px; display:block; margin-bottom: 2px;}
+        
+        button.action-btn { 
+            width: 100%; padding: 14px; background: var(--wa-light); color: white; 
+            border: none; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; 
+            box-shadow: 0 4px 10px rgba(18, 140, 126, 0.3); 
+        }
+        button:active { transform: scale(0.96); }
+        
+        .card { background: white; padding: 15px; margin-bottom: 12px; border-radius: 14px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); position: relative; }
+        .client-item { display: flex; align-items: center; justify-content: space-between; background: white; padding: 15px; border-radius: 12px; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .client-icon { margin-right: 10px; color: #0288d1; font-size: 20px; }
+        .delete-client-btn { background: #ff5252; color: white; border: none; width: 40px; height: 40px; border-radius: 10px; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+        table { width: 100%; border-collapse: collapse; background: white; font-size: 14px; border-radius: 10px; overflow: hidden; }
+        th, td { border-bottom: 1px solid #eee; padding: 10px 8px; text-align: left; }
+        th { background-color: #f0f2f5; color: #555; font-weight: bold; }
+        .low-stock { color: #d32f2f; font-weight: bold; background: #ffebee; }
+
+        .checkbox-wrapper { display: flex; align-items: center; margin-bottom: 10px; background: white; padding: 10px; border-radius: 10px; border: 1px solid #eee; }
+        .checkbox-wrapper.opt-bg { border-left: 5px solid #2196f3; }
+        .checkbox-wrapper.series-bg { border-left: 5px solid #9c27b0; }
+        .checkbox-wrapper.debt-bg { border-left: 5px solid #f44336; background: #fff5f5; }
+        .checkbox-wrapper input { width: 20px; height: 20px; margin: 0 10px 0 0; accent-color: var(--wa-light); }
+        
+        .btn-small { padding: 6px 12px; border: none; border-radius: 6px; font-size: 12px; cursor: pointer; margin-left: 5px; font-weight: bold; color:white; }
+        .btn-return { background: #607d8b; }
+        .btn-pay { background: #ff9800; }
+        .btn-edit { background: #2196f3; }
+        
+        .extra-btn { background: white; color: var(--wa-dark); border: 1px solid var(--wa-dark); padding: 10px; border-radius: 10px; width: 100%; margin-bottom: 10px; font-weight: bold; cursor: pointer; display:flex; align-items:center; justify-content:center; gap:8px; }
+        
+        .mobile-form { background: white; padding: 15px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); margin-bottom: 20px; border-top: 5px solid var(--wa-green); }
+        .row-inputs { display: flex; gap: 10px; }
+        .big-add-btn { width: 100%; padding: 15px; background: linear-gradient(135deg, #25d366, #128c7e); color: white; font-size: 16px; font-weight: bold; border: none; border-radius: 12px; margin-top: 10px; box-shadow: 0 5px 15px rgba(37, 211, 102, 0.3); cursor: pointer; text-transform: uppercase; letter-spacing: 1px; }
+
+        .scan-row { display: flex; gap: 8px; align-items: center; position: relative; }
+        .scan-btn { background: var(--wa-dark); color: white; border: none; border-radius: 10px; width: 50px; height: 48px; font-size: 22px; cursor: pointer; display: flex; justify-content: center; align-items: center; margin-bottom: 12px; margin-top: 5px; }
+        
+        .custom-dropdown { position: absolute; background: white; width: 98%; max-height: 250px; overflow-y: auto; border-radius: 10px; z-index: 2000; box-shadow: 0 10px 30px rgba(0,0,0,0.2); display: none; left: 1%; top: 60px; border: 1px solid #eee; }
+        .custom-dropdown li { padding: 12px; border-bottom: 1px solid #f0f0f0; cursor: pointer; font-size: 15px; display:flex; justify-content:space-between; align-items:center; }
+        .custom-dropdown li:hover { background-color: #e3f2fd; }
+
+        #scanner-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: black; z-index: 3000; }
+        #reader { width: 100%; height: 60%; background: black; margin-top: 50px; }
+        .close-scan { position: absolute; bottom: 100px; left: 50%; transform: translateX(-50%); background: #d32f2f; color: white; padding: 12px 30px; border-radius: 30px; border: none; font-size: 16px; font-weight: bold; z-index: 3001; }
+
+        #mobile-toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: white; padding: 10px 20px; border-radius: 20px; font-size: 14px; z-index: 2500; display: none; }
+        .clear-btn { background: #ffebee; color: #d32f2f; border: 1px solid #d32f2f; width: 45px; height: 45px; border-radius: 10px; font-weight: bold; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+        #invoice-screen { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: white; z-index: 2000; overflow-y: auto; padding: 20px; box-sizing: border-box; }
+        .invoice-box { max-width: 800px; margin: 0 auto; border: 2px dashed #ccc; padding: 20px; border-radius: 10px; background: #fff; }
+        .nakladnoy-table { width: 100%; border-collapse: collapse; border: 1px solid black; margin-top:10px; }
+        .nakladnoy-table th, .nakladnoy-table td { border: 1px solid black; padding: 5px; font-size: 12px; }
+        .nakladnoy-header { text-align: center; margin-bottom: 20px; }
+        
+        .details-box { display: none; background: #f9f9f9; border-top: 1px solid #eee; margin-top: 10px; padding: 10px; border-radius: 8px; }
+        .details-box.open { display: block; animation: fadeIn 0.2s; }
+        .badge { background: #d32f2f; color: white; border-radius: 50%; padding: 2px 6px; font-size: 10px; position: absolute; top: 5px; right: 20%; display:none; animation: pulse 2s infinite; }
+
+        @media print {
+            body * { visibility: hidden; }
+            #invoice-screen, #invoice-screen * { visibility: visible; }
+            #invoice-screen { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: white; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- PAYWALL -->
+<div id="paywall-screen">
+    <div class="paywall-box">
+        <h2 style="color:#d32f2f; margin:0; background:none; box-shadow:none; justify-content:center;">🔒 УБАКЫТ БҮТТҮ!</h2>
+        <p>Сыноо мөөнөтү (1 саат) бүттү.<br>Иштетүүнү улантуу үчүн төлөм кылыңыз.</p>
+        
+        <!-- СИЗДИН QR (Elqr) -->
+        <img src="https://i.postimg.cc/ydzzbXTt/mbank.jpg" class="qr-img" alt="QR Code">
+        <p style="font-weight:bold; margin-top:5px;">ВАЛИХАН Ж.<br>+996 (223) 242 217</p>
+
+        <p style="font-size:14px; color:#555;">Сиздин ID (Төлөмдө жазыңыз):</p>
+        <span id="device-id-display" class="id-badge">...</span>
+
+        <button onclick="sendToWhatsapp()" style="background:#25d366; color:white; border:none; padding:12px; width:100%; border-radius:10px; font-weight:bold; margin-bottom:15px; cursor:pointer;">
+            📤 Чекти жана ID-ни WhatsAppка жөнөтүү
+        </button>
+
+        <hr style="margin: 20px 0; border: 0; border-top: 1px solid #eee;">
+        <p style="font-size:14px;">Пароль (Ключ):</p>
+        <input type="number" id="license-key-input" class="license-input" placeholder="Паролду жазыңыз...">
+        <button onclick="activateApp()" style="background:#0288d1; color:white; border:none; padding:15px; width:100%; border-radius:10px; font-weight:bold; font-size:16px; cursor:pointer;">
+            ✅ АЧУУ
+        </button>
+    </div>
+</div>
+
+<!-- НЕГИЗГИ CRM -->
+<div id="app-content">
+    
+    <div id="mobile-toast">✅ OK!</div>
+
+    <div class="container">
+        
+        <div class="lang-wrapper">
+            <button class="lang-btn" id="btn-kg" onclick="setLang('kg')">🇰🇬</button>
+            <button class="lang-btn" id="btn-ru" onclick="setLang('ru')">🇷🇺</button>
+        </div>
+
+        <!-- САТУУ БЕТИ -->
+        <div id="page-sale" class="page active">
+            <h2 data-lng="title_sale">✨ Жаңы сатуу</h2>
+            
+            <div style="background:white; padding:15px; border-radius:12px; margin-bottom:15px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
+                <select id="sale-category-filter" class="app-input" onchange="searchSaleProduct()" style="margin:0; background:#f0f2f5; border:none;">
+                    <option value="" data-lng="opt_all_cat">-- Бардык категориялар --</option>
+                </select>
+                
+                <label style="margin-top:10px;">Кардар:</label>
+                <div style="display:flex; gap:5px; align-items:center;">
+                    <input list="client-list-data" id="sale-client" class="app-input" placeholder="Тизмеден тандаңыз же жазыңыз..." style="margin:0; flex:1; background:#f0f2f5; border:none;">
+                    <datalist id="client-list-data"></datalist>
+                    <button class="clear-btn" onclick="clearClientSelection()">✕</button>
+                </div>
+
+                <div style="display:flex; align-items:center; margin-top:10px;">
+                    <input type="checkbox" id="anon-sale" checked onchange="toggleClientSelect()" style="width:18px; height:18px; margin:0 5px 0 0;">
+                    <label for="anon-sale" style="margin:0; font-size:14px; cursor:pointer;" data-lng="lbl_anon">Инкогнито (Аты жок)</label>
+                </div>
+            </div>
+
+            <div class="checkbox-wrapper opt-bg">
+                <input type="checkbox" id="is-wholesale" onchange="onSaleProductSelect()">
+                <label for="is-wholesale" style="color:#0277bd;" data-lng="lbl_opt_mode">📦 ОПТОМ БАА</label>
+            </div>
+
+            <div class="checkbox-wrapper series-bg">
+                <input type="checkbox" id="is-series-sale">
+                <label for="is-series-sale" style="color:#6a1b9a;" data-lng="lbl_series_sale">📏 Линейка (серия)</label>
+            </div>
+
+            <div class="mobile-form">
+                <label data-lng="lbl_search">🔍 Издөө же Сканер:</label>
+                <div class="scan-row">
+                    <input type="text" id="sale-search" class="app-input" data-lng-placeholder="ph_search_sale" placeholder="Аты же штрих-код..." autocomplete="off" oninput="searchSaleProduct()" style="margin-bottom: 12px; font-weight:bold;">
+                    <button class="scan-btn" onclick="startScanner('sale-search')">📷</button>
+                    <ul id="sale-results" class="custom-dropdown"></ul>
+                </div>
+
+                <div id="product-info" style="display:none; background:#e8f5e9; padding:12px; border-radius:12px; margin-bottom:12px; border:1px solid #c8e6c9;">
+                    <div style="margin-bottom:5px; font-weight:bold; color:#075e54; font-size:16px;" id="info-name-size"></div>
+                    <div style="display:flex; justify-content:space-between; margin-top:5px;">
+                        <span><span data-lng="inf_stock">Остаток:</span> <b id="info-stock" style="font-size:16px;">0</b> <span id="info-unit"></span></span>
+                        <span><span data-lng="inf_cost">Себес:</span> <b id="info-cost">0</b></span>
+                    </div>
+                    <div style="margin-top:5px; color:#555;"><span data-lng="inf_opt">Оптом:</span> <b id="info-opt-price">0</b> с</div>
+                </div>
+
+                <div id="quick-weights" style="display:none; gap:10px; margin-bottom:15px; flex-wrap:wrap;">
+                    <button onclick="setQty(0.2)" class="btn-small" style="background:#607d8b; padding:10px;">0.2</button>
+                    <button onclick="setQty(0.5)" class="btn-small" style="background:#607d8b; padding:10px;">0.5</button>
+                    <button onclick="setQty(1)" class="btn-small" style="background:#607d8b; padding:10px;">1.0</button>
+                </div>
+
+                <div class="row-inputs">
+                    <div style="flex:1">
+                        <label style="color:#25d366" data-lng="lbl_price">Баасы:</label>
+                        <input type="number" inputmode="decimal" id="sale-price" class="app-input" style="font-weight:bold; color:black; font-size:18px; text-align:center;" placeholder="0">
+                    </div>
+                    <div style="flex:1">
+                        <label data-lng="lbl_qty">Саны:</label>
+                        <div style="display:flex; gap:5px;">
+                            <input type="number" inputmode="decimal" step="0.001" id="sale-qty" class="app-input" style="margin:0; font-size:18px; text-align:center;" placeholder="0">
+                            <button onclick="calcQtyBySum()" style="background:#075e54; color:white; border:none; border-radius:10px; width:45px; font-weight:bold;">=</button>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="big-add-btn" onclick="addToBasket()" data-lng="btn_to_cart">🛒 КОРЗИНАГА КОШУУ</button>
+            </div>
+
+            <div id="basket-container" style="display:none; animation: slideUp 0.3s;">
+                <h3 style="margin:0 0 10px 0; display:flex; justify-content:space-between; align-items:center;">
+                    <span data-lng="title_cart">🛒 Корзина:</span> 
+                    <button onclick="basket=[]; renderBasket();" style="font-size:12px; color:red; border:none; background:none;">🗑️ Тазалоо</button>
+                </h3>
+                <div style="background:white; border-radius:10px; overflow:hidden; border:1px solid #eee;">
+                    <table style="margin:0;">
+                        <thead style="background:#f0f2f5;"><tr><th data-lng="th_prod">Товар</th><th data-lng="th_qty">Саны</th><th data-lng="th_sum">Сум</th><th></th></tr></thead>
+                        <tbody id="basket-list"></tbody>
+                    </table>
+                </div>
+                
+                <div style="margin-top: 15px; display: flex; align-items: center; justify-content: flex-end; gap: 10px;">
+                    <label style="margin:0;" data-lng="lbl_discount">🎁 Скидка (сом):</label>
+                    <input type="number" id="sale-discount" class="app-input" value="0" style="width: 100px; margin:0; text-align:right; font-weight:bold; color:red;" oninput="renderBasket()">
+                </div>
+                
+                <div style="text-align:right; margin: 15px 0; background:#e8f5e9; padding:15px; border-radius:10px;">
+                    <div style="font-size: 14px; color:#555;">Итого:</div>
+                    <div style="font-size: 28px; font-weight:900; color:#25d366;"><span id="basket-total">0</span> <small>сом</small></div>
+                </div>
+
+                <div class="checkbox-wrapper debt-bg">
+                    <input type="checkbox" id="is-debt">
+                    <label for="is-debt" style="color:#d32f2f; font-weight:bold; font-size:16px;" data-lng="lbl_debt">❗️ КАРЫЗГА БЕРҮҮ</label>
+                </div>
+                <div style="display:flex; gap:10px;">
+                    <button class="action-btn" style="background: #0288d1; flex:1;" onclick="showInvoicePreview('receipt')" data-lng="btn_check">🖨 ЧЕК</button>
+                    <button class="action-btn" style="flex:2; background: linear-gradient(135deg, #25d366, #128c7e);" onclick="finishSale()" data-lng="btn_sell">✅ САТУУ</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- СКЛАД БЕТИ -->
+        <div id="page-stock" class="page">
+            <h2 data-lng="title_stock">📦 Склад & Приход</h2>
+            <button class="extra-btn" style="border-color:#673ab7; color:#673ab7;" onclick="openRevisionMode()" data-lng="btn_revision_mode">🔍 РЕВИЗИЯ (Текшерүү)</button>
+
+            <div id="edit-indicator" style="display:none; background:#e3f2fd; color:#0277bd; padding:10px; border-radius:10px; margin-bottom:10px; border:1px solid #90caf9; text-align:center;">
+                ✏️ <b>EDIT MODE</b> <button onclick="cancelEditMode()" style="background:white; color:red; border:1px solid red; border-radius:5px; margin-left:10px; cursor:pointer; padding:5px 10px;">Cancel</button>
+            </div>
+
+            <div class="mobile-form">
+                
+                <label data-lng="lbl_cat">📂 Категория:</label>
+                <input list="category-list" id="m-category" class="app-input" data-lng-placeholder="ph_cat" placeholder="Тандаңыз же жазыңыз...">
+                <datalist id="category-list"></datalist>
+
+                <label data-lng="lbl_prod_name">Аты же Штрих-код:</label>
+                <div class="scan-row">
+                    <input type="text" id="m-name" class="app-input" data-lng-placeholder="ph_prod" placeholder="..." autocomplete="off" oninput="searchStockProduct()" style="margin-bottom: 12px;">
+                    <button class="scan-btn" onclick="startScanner('m-name')">📷</button>
+                    <ul id="stock-results" class="custom-dropdown"></ul>
+                </div>
+
+                <div class="checkbox-wrapper series-bg" style="margin-top:-10px; margin-bottom:15px;">
+                    <input type="checkbox" id="is-series" onchange="toggleSeriesMode()">
+                    <label for="is-series" style="color:#6a1b9a;" data-lng="lbl_series">📏 Линейка менен кошуу</label>
+                </div>
+
+                <div class="row-inputs">
+                    <div style="flex:1">
+                        <label style="color:#555" data-lng="lbl_unit">Бирдик:</label>
+                        <select id="m-unit" class="app-input" style="padding: 12px !important;" onchange="updateSizeLabel()">
+                            <option value="шт">шт (даана)</option>
+                            <option value="кг">кг (вес)</option>
+                            <option value="л">л (литр)</option>
+                            <option value="м">м (метр)</option>
+                        </select>
+                    </div>
+                    <div style="flex:1">
+                        <label style="color:#555" id="lbl-size-dyn" data-lng="lbl_size">Размер:</label>
+                        <input type="text" id="m-size" class="app-input" placeholder="...">
+                    </div>
+                </div>
+
+                <div class="row-inputs">
+                    <div style="flex:1">
+                        <label data-lng="lbl_cost_buy">Алган баа:</label>
+                        <input type="number" inputmode="decimal" id="m-cost" class="app-input" placeholder="0">
+                    </div>
+                    <div style="flex:1">
+                        <label style="color:#007bff" data-lng="lbl_cost_sell">Сатуу баа:</label>
+                        <input type="number" inputmode="decimal" id="m-price" class="app-input" placeholder="0" style="font-weight:bold;">
+                    </div>
+                </div>
+                
+                <div>
+                    <label style="color:#0277bd" data-lng="lbl_cost_opt">Оптом (Дүң) баа:</label>
+                    <input type="number" inputmode="decimal" id="m-price-opt" class="app-input" placeholder="0">
+                </div>
+                
+                <label data-lng="lbl_qty_add" id="lbl-qty-main">Канча келди:</label>
+                <input type="number" inputmode="decimal" step="0.001" id="m-count" class="app-input" placeholder="0" style="font-size:18px;">
+
+                <button id="btn-add-stock" class="big-add-btn" onclick="addMobileProduct()" data-lng="btn_add_base">📥 БАЗАГА КОШУУ</button>
+            </div>
+
+            <button class="extra-btn" style="border:none;" onclick="document.getElementById('import-box').style.display='block'" data-lng="btn_import">📥 Excelден көчүрүп жүктөө</button>
+            <div id="import-box" class="import-box" style="display:none; background:#eee; padding:10px; border-radius:10px; margin-bottom:10px;">
+                <textarea id="import-text" class="app-input" rows="3" placeholder="Name,Buy,Sell,Qty"></textarea>
+                <div style="display:flex; gap:10px; margin-top:5px;">
+                    <button onclick="bulkImport()" style="background:#25d366; color:white; border:none; padding:10px; border-radius:5px; flex:1;" data-lng="btn_load">Жүктөө</button>
+                    <button onclick="document.getElementById('import-box').style.display='none'" style="border:none; background:none; color:red;">X</button>
+                </div>
+            </div>
+
+            <h3 data-lng="title_in_stock">Складда бар:</h3>
+            <input type="text" id="m-search" class="app-input" data-lng-placeholder="ph_search_stock" placeholder="🔍 Товар издөө..." onkeyup="filterStockMobile()" style="border:2px solid var(--wa-light);">
+            <div style="overflow-x:auto;">
+                <table style="font-size:14px; margin-bottom: 60px;">
+                    <thead><tr><th data-lng="th_prod">Товар</th><th data-lng="th_price">Баа</th><th data-lng="th_qty">Саны</th><th></th></tr></thead>
+                    <tbody id="stock-table"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ЗАКУП БЕТИ -->
+        <div id="page-zakup" class="page">
+            <h2 data-lng="title_list">📝 Закупка (Тизме)</h2>
+            <div class="card">
+                <div class="row-inputs">
+                    <input type="text" id="zakup-input" class="app-input" data-lng-placeholder="ph_prod_name" placeholder="Товар аты..." style="margin-bottom:0;">
+                    <button class="action-btn" style="width: auto; padding: 0 20px; margin: 5px 0 15px 0;" onclick="addZakupItem()">+</button>
+                </div>
+                <button class="extra-btn" style="background:#25d366; color:white; border:none; margin-bottom:0;" onclick="shareZakupList()" data-lng="btn_share_wa">📤 WhatsAppка жөнөтүү</button>
+            </div>
+            <h3 data-lng="lbl_low_stock_auto">📉 Аз калгандар (Автоматтык):</h3>
+            <ul id="zakup-auto-list" style="list-style:none; padding:0;"></ul>
+            
+            <div id="ignored-section" style="margin-top:20px; border-top:1px solid #ccc; display:none;">
+                <h4 style="color:#777" data-lng="lbl_hidden">👁️‍🗨️ Жашырылгандар:</h4>
+                <ul id="zakup-ignored-list" style="list-style:none; padding:0; color:#999;"></ul>
+            </div>
+            
+            <h3 data-lng="lbl_manual_list">✍️ Кол менен кошулган:</h3>
+            <ul id="zakup-manual-list" style="list-style:none; padding:0;"></ul>
+        </div>
+        
+        <!-- КАРДАРЛАР БЕТИ -->
+        <div id="page-clients" class="page">
+            <h2 data-lng="title_clients">👥 Кардарлар & Карыздар</h2>
+            
+            <div style="display:flex; gap:10px; margin-bottom:15px;">
+                <button class="extra-btn" style="background:#ffebee; color:#d32f2f; border-color:#d32f2f; flex:1; margin-bottom:0;" onclick="showDebtors()" data-lng="btn_debtors">📒 Карызкорлор</button>
+                <button class="extra-btn" style="background:#e3f2fd; color:#0277bd; border-color:#0277bd; flex:1; margin-bottom:0;" onclick="showSuppliers()" data-lng="btn_suppliers">🚛 Поставщиктер</button>
+            </div>
+
+            <div class="card">
+                <label data-lng="lbl_client_name">Жаңы кардар аты:</label>
+                <div style="display:flex; gap:10px;">
+                    <input type="text" id="client-name" class="app-input" placeholder="...">
+                    <button class="action-btn" style="width:auto; padding:0 20px; background:#128c7e;" onclick="addClient()">➕</button>
+                </div>
+            </div>
+            <h3 data-lng="title_list_clients">Тизме:</h3>
+            <div id="client-list"></div>
+        </div>
+        
+        <!-- ОТЧЕТ БЕТИ -->
+        <div id="page-history" class="page">
+            <h2 data-lng="title_report">📊 Аналитика & Отчет</h2>
+            
+            <div id="analytics-dashboard" style="display:none; margin-bottom:20px;">
+                <h3 style="margin-top:0;">🔥 ХИТ Товарлар (Топ 5):</h3>
+                <div id="hits-container" class="card"></div>
+                
+                <h3>❄️ "Өлүк зона" (Сатылбай тургандар):</h3>
+                <div id="dead-stock-container" class="card"></div>
+            </div>
+
+            <button onclick="toggleAnalytics()" style="width:100%; padding:10px; background:#673ab7; color:white; border:none; border-radius:10px; margin-bottom:15px; font-weight:bold;">📈 Аналитиканы ачуу/жабуу</button>
+
+            <div id="admin-report-box" style="background: white; padding: 20px; border-radius: 16px; margin-bottom: 20px; box-shadow: var(--shadow);">
+                <div style="background:#e8f5e9; padding:15px; border-radius:10px; text-align:center; margin-bottom:10px;">
+                    <span data-lng="rep_net" style="color:#555; font-size:14px; text-transform:uppercase;">Таза касса (Нал)</span><br>
+                    <b id="net-cash" style="font-size:32px; color:#25d366;">0</b> <span style="color:#25d366">сом</span>
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                    <div class="card" style="text-align:center; padding:10px;">
+                        <span data-lng="rep_rev">Выручка</span><br>
+                        <b id="total-revenue" style="font-size:18px;">0</b>
+                    </div>
+                    <div class="card" style="text-align:center; padding:10px;">
+                        <span data-lng="rep_prof">Пайда</span><br>
+                        <b id="total-profit" style="color:green; font-size:18px;">0</b>
+                    </div>
+                    <div class="card" style="text-align:center; padding:10px;">
+                        <span data-lng="rep_debt">Карыз</span><br>
+                        <b id="total-debt" style="color:orange; font-size:18px;">0</b>
+                    </div>
+                    <div class="card" style="text-align:center; padding:10px;">
+                        <span data-lng="rep_exp">Чыгым</span><br>
+                        <b id="total-expense" style="color:red; font-size:18px;">0</b>
+                    </div>
+                </div>
+            </div>
+            
+            <h3 data-lng="title_exp">📉 Чыгым жазуу</h3>
+            <div class="card" style="border-left: 5px solid #ff5252;">
+                <input type="text" id="exp-desc" class="app-input" data-lng-placeholder="ph_exp_desc" placeholder="Эмнеге кетти (Обед, жол кире...)">
+                <div style="display:flex; gap:10px;">
+                    <input type="number" id="exp-amount" class="app-input" placeholder="Сумма">
+                    <button class="action-btn" style="background:#ff5252; width:auto;" onclick="addExpense()" data-lng="btn_add_exp">Жазуу</button>
+                </div>
+            </div>
+            
+            <h3 data-lng="title_hist">📋 Сатуу тарыхы</h3>
+            <div style="display:flex; margin-bottom:10px;">
+                <button class="action-btn" style="background:#128c7e;" onclick="sendReport()" data-lng="btn_wa">WhatsApp отчет</button>
+            </div>
+            <div id="history-list"></div>
+            
+            <br>
+            <div class="card" style="background:#eceff1; margin-bottom: 60px;">
+                <h3 style="margin-top:0;" data-lng="title_manage">⚙️ Базаны башкаруу</h3>
+                <button onclick="exportData()" style="background:#0288d1; color:white; border:none; padding:12px; width:100%; border-radius:8px; margin-bottom:10px; font-weight:bold;" data-lng="btn_backup">💾 Базаны сактоо (WhatsAppка жөнөт)</button>
+                <input type="file" id="file-input" style="display:none;" onchange="importDataFromFile(this)">
+                <button onclick="document.getElementById('file-input').click()" style="background:#009688; color:white; border:none; padding:12px; width:100%; border-radius:8px; margin-bottom:20px; font-weight:bold;" data-lng="btn_restore">📂 Базаны жүктөө</button>
+                <hr>
+                <button onclick="clearSalesOnly()" style="background:#ff9800; color:white; border:none; padding:12px; width:100%; border-radius:8px; margin-bottom:10px; font-weight:bold;" data-lng="btn_new_month">🔄 Жаңы ай (Карыз калат)</button>
+                <button onclick="clearZeroStock()" style="background:#607d8b; color:white; border:none; padding:12px; width:100%; border-radius:8px; margin-bottom:10px; font-weight:bold;" data-lng="btn_clear_zero">🧹 "0" болгонду өчүрүү</button>
+                <button onclick="clearAllData()" style="background:#d32f2f; color:white; border:none; padding:12px; width:100%; border-radius:8px; font-weight:bold;" data-lng="btn_clear_all">⚠️ БААРЫН ӨЧҮРҮҮ</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- НАВИГАЦИЯ (МЕНЮ) -->
+    <div class="nav-bar">
+        <button class="nav-btn active" onclick="showPage('page-sale')" data-lng="nav_sale"><span>💰</span> Сатуу</button>
+        <button class="nav-btn" onclick="showPage('page-stock')" data-lng="nav_stock"><span>📦</span> Склад</button>
+        <button class="nav-btn" onclick="showPage('page-zakup')" data-lng="nav_list"><span>📝</span> Тизме <b id="zakup-badge" class="badge">!</b></button>
+        <button class="nav-btn" onclick="showPage('page-clients')" data-lng="nav_clients"><span>👥</span> Кардар</button>
+        <button class="nav-btn" onclick="showPage('page-history')" data-lng="nav_report"><span>📊</span> Отчет</button>
+    </div>
+
+</div>
+
+<!-- СКАНЕР МОДАЛ -->
+<div id="scanner-modal"><div id="reader"></div><button class="close-scan" onclick="stopScanner()" data-lng="btn_close">❌ ЖАБУУ</button></div>
+
+<!-- ЧЕК / НАКЛАДНОЙ -->
+<div id="invoice-screen">
+    <div class="no-print" style="margin-bottom: 20px; display:flex; justify-content:space-between; align-items:center;">
+        <button onclick="closeInvoice()" style="background: #d32f2f; color: white; padding: 10px 20px; border: none; border-radius: 50px; font-weight: bold;">❌</button>
+        <div>
+            <button onclick="showInvoicePreview('invoice')" style="background: #9c27b0; color: white; padding: 10px 20px; border: none; border-radius: 5px; font-weight: bold; margin-right:10px;">📄 Накладной (А4)</button>
+            <button onclick="window.print()" style="background: #0288d1; color: white; padding: 10px 20px; border: none; border-radius: 50px; font-weight: bold;">🖨 Печать</button>
+        </div>
+    </div>
+    <div class="invoice-box" id="invoice-content"></div>
+</div>
+
+<div id="debtors-screen" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1500;">
+    <div style="background:#f4f4f9; height:100%; width:100%; max-width:600px; margin:0 auto; overflow-y:auto; position:relative;">
+        <div style="background:#d32f2f; color:white; padding:15px; position:sticky; top:0; z-index:10; box-shadow:0 2px 10px rgba(0,0,0,0.2);">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h3 style="margin:0;" data-lng="title_debt_book">📒 Карыз китеби</h3>
+                <button onclick="document.getElementById('debtors-screen').style.display='none'" style="background:none; border:none; color:white; font-size:24px;">&times;</button>
+            </div>
+            <div style="margin-top:5px; font-size:14px;"><span data-lng="total_debt">Жалпы:</span> <b id="debtors-total-sum" style="font-size:18px;">0</b> сом</div>
+        </div>
+        <div class="container" id="debtors-list-content" style="padding-top:10px;"></div>
+    </div>
+</div>
+
+<div id="suppliers-screen" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; z-index:2600; background:rgba(0,0,0,0.5);">
+    <div style="background:#f4f4f9; height:100%; width:100%; max-width:600px; margin:0 auto; overflow-y:auto; padding:15px; box-sizing: border-box;">
+        <div style="background:#0277bd; color:white; padding:15px; border-radius:10px; margin-bottom:15px; display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0;">🚛 Поставщиктер</h3>
+            <button onclick="document.getElementById('suppliers-screen').style.display='none'" style="background:none; border:none; color:white; font-size:24px;">&times;</button>
+        </div>
+        
+        <div class="mobile-form">
+            <label>Жаңы кошуу:</label>
+            <div class="row-inputs">
+                <input type="text" id="sup-name" class="app-input" placeholder="Аты (Мисалы: Али)" style="flex:2;">
+                <input type="text" id="sup-phone" class="app-input" placeholder="Тел..." style="flex:1;">
+            </div>
+            <label>Биздин карыз (сом):</label>
+            <div style="display:flex; gap:10px;">
+                <input type="number" id="sup-debt" class="app-input" placeholder="0">
+                <button class="action-btn" style="width:auto;" onclick="addSupplier()">➕</button>
+            </div>
+        </div>
+        <h4 style="margin-bottom:10px;">Тизме:</h4>
+        <div id="suppliers-list"></div>
+    </div>
+</div>
+
+<div id="pricetag-screen" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; justify-content: center; align-items: center; z-index: 2900;">
+    <div id="tag-container" style="background: white; padding: 20px; width: 300px; text-align: center; border: 4px solid black; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+        <h3 class="tag-name" id="tag-name" style="font-size: 24px; font-weight: bold; margin-bottom: 10px;">Product</h3>
+        <h1 class="tag-price" id="tag-price" style="font-size: 70px; font-weight: 900; margin: 10px 0;">1000</h1>
+        <div class="tag-meta" id="tag-meta" style="font-size: 14px; color: #555; border-top: 2px dashed black; padding-top: 10px;">Size: XL</div>
+        <div style="margin-top:20px;" class="no-print">
+            <button onclick="printPriceTag()" style="background:#2196f3; color:white; border:none; padding:10px 20px; border-radius:50px; font-size:16px; margin-right:10px;">🖨</button>
+            <button onclick="closePriceTag()" style="background:#d32f2f; color:white; border:none; padding:10px 20px; border-radius:50px; font-size:16px;">❌</button>
+        </div>
+    </div>
+</div>
+
+<div id="revision-overlay" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 2500; padding: 20px; box-sizing: border-box; color: white; overflow-y: auto;">
+    <div style="max-width:500px; margin:0 auto; text-align:center;">
+        <h2 style="color:#25d366; margin-top:0; background:none; box-shadow:none; justify-content:center;" data-lng="title_revision">🔍 РЕВИЗИЯ</h2>
+        <input type="text" id="rev-scan-input" class="app-input" style="text-align:center; padding:20px; font-size:18px;" placeholder="Штрих-код...">
+        <button class="big-add-btn" style="margin-bottom:10px;" onclick="startScanner('rev-scan-input')" data-lng="btn_scan">📷 СКАНЕР</button>
+        <button class="big-add-btn" style="background:#0288d1;" onclick="processRevisionCode()" data-lng="btn_search">🔍 ИЗДӨӨ</button>
+        
+        <div id="rev-result" style="display:none; margin-top:20px; background:#222; padding:20px; border-radius:15px; border:1px solid #444;">
+            <h3 id="rev-prod-name" style="color:white; margin:0 0 10px 0;">Product</h3>
+            <p style="color:#aaa" id="rev-prod-detail"></p>
+            <div style="display:flex; justify-content:space-around; margin-bottom:15px; align-items:flex-end;">
+                <div><span style="color:#aaa; font-size:12px;" data-lng="lbl_sys_count">Программада:</span><br><b id="rev-sys-count" style="font-size:32px; color:#2196f3;">0</b></div>
+                <div><span style="color:#aaa; font-size:12px;" data-lng="lbl_fact_count">Факт (Чынында):</span><br><input type="number" id="rev-real-count" class="app-input" style="font-size:24px; padding:10px; width:100px; text-align:center; font-weight:bold; color:black;" value="0"></div>
+            </div>
+            <button class="big-add-btn" style="background:#25d366;" onclick="saveRevision()" data-lng="btn_save_rev">✅ САКТОО</button>
+        </div>
+        <button onclick="closeRevisionMode()" style="background:red; color:white; border:none; padding:15px 40px; margin-top:30px; border-radius:50px; font-weight:bold;" data-lng="btn_close">ЖАБУУ</button>
+    </div>
+</div>
+<script>
+    // --- КООПСУЗДУК ЛОГИКАСЫ ---
+    const TRIAL_DURATION = 3600 * 1000; // 1 саат (Тест)
+
+    // ID генерациялоо (CRM-X7Z9)
+    let deviceId = localStorage.getItem('crm_complex_id');
+    if (!deviceId) {
+        const randomPart = Math.random().toString(36).substring(2, 8).toUpperCase();
+        deviceId = "USER-" + randomPart;
+        localStorage.setItem('crm_complex_id', deviceId);
+    }
+    document.getElementById('device-id-display').innerText = deviceId;
+
+    // Убакытты текшерүү
+    function checkLicense() {
+        const isPremium = localStorage.getItem('crm_premium_status') === 'unlocked';
+        if (isPremium) {
+            document.body.style.overflow = 'auto'; // Жылдырууну ачуу
+            return; 
+        }
+
+        let startTime = localStorage.getItem('crm_start_time');
+        if (!startTime) {
+            startTime = Date.now();
+            localStorage.setItem('crm_start_time', startTime);
+        }
+
+        const now = Date.now();
+        if ((now - parseInt(startTime)) > TRIAL_DURATION) {
+            document.getElementById('paywall-screen').style.display = 'flex';
+            document.body.style.overflow = 'hidden'; // Блоктолгондо экранды жылдырбоо
+        }
+    }
+
+    // WhatsApp
+    function sendToWhatsapp() {
+        const id = document.getElementById('device-id-display').innerText;
+        const phone = "996223242217"; 
+        const text = `Саламатсызбы! CRM программаны активдештирүү үчүн төлөм кылдым.\nМенин ID: *${id}*\nЧекти сүрөткө тартып тиркедим 👇`;
+        window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    // Hash Formula
+    function generatePassFromID(idStr) {
+        idStr = idStr.trim();
+        let hash = 0;
+        for (let i = 0; i < idStr.length; i++) {
+            let charCode = idStr.charCodeAt(i);
+            hash = ((hash << 5) - hash) + charCode;
+            hash |= 0; 
+        }
+        return Math.abs(hash) + 888888;
+    }
+
+    // Ачкычты текшерүү
+    function activateApp() {
+        const inputKey = parseInt(document.getElementById('license-key-input').value);
+        const myId = document.getElementById('device-id-display').innerText;
+        
+        const correctPassword = generatePassFromID(myId);
+
+        if (inputKey === correctPassword) {
+            alert("Рахмат! Программа ийгиликтүү ачылды! ✅");
+            localStorage.setItem('crm_premium_status', 'unlocked');
+            document.getElementById('paywall-screen').style.display = 'none';
+            document.body.style.overflow = 'auto'; // Экранды кайра жылдыруу
+        } else {
+            alert("❌ Пароль туура эмес! ID'ни текшериңиз.");
+        }
+    }
+
+    // Таймерди иштетүү
+    checkLicense();
+    setInterval(checkLicense, 5000); 
+
+    // --- НЕГИЗГИ CRM ЛОГИКАСЫ ---
+
+    const langData = {
+        kg: {
+            nav_sale: "Сатуу", nav_stock: "Склад", nav_clients: "Кардар", nav_report: "Отчет", nav_list: "Тизме",
+            title_sale: "✨ Жаңы сатуу", lbl_anon: "Инкогнито (Аты жок)", lbl_search: "🔍 Издөө же Сканер:",
+            inf_stock: "📦 Остаток:", inf_cost: "💰 Себес:", inf_opt: "Оптом:",
+            lbl_price: "Баасы:", lbl_qty: "Саны:", btn_to_cart: "🛒 КОРЗИНАГА КОШУУ",
+            title_cart: "🛒 Корзина:", th_prod: "Товар", th_qty: "Саны", th_sum: "Сум", th_price: "Баа",
+            total: "Жалпы:", lbl_debt: "❗️ КАРЫЗГА БЕРҮҮ", btn_check: "🖨 ЧЕК", btn_sell: "✅ САТУУ",
+            title_stock: "📦 Склад (Кошуу)", lbl_prod_name: "Аты же Штрих-код:", lbl_cost_buy: "Алган баа:", lbl_cost_sell: "Сатуу баа:", lbl_cost_opt: "Оптом (Дүң) баа:", lbl_qty_add: "Канча келди:",
+            btn_add_base: "📥 БАЗАГА КОШУУ", btn_save_edit: "💾 САКТОО (Оңдоо)", btn_low: "📉 Аз калгандар", btn_import: "📥 Excelден жүктөө",
+            btn_load: "Жүктөө", btn_close: "Жабуу", title_in_stock: "Складда бар:",
+            title_clients: "👥 Кардарлар", btn_debtors: "📒 Карызкорлор", lbl_client_name: "Аты:", btn_add_client: "Кошуу", title_list: "Тизме:", title_list_clients: "Тизме:",
+            title_report: "📊 Отчет", rep_rev: "Выручка:", rep_debt: "Карыз:", rep_prof: "Пайда:", rep_exp: "Чыгым:", rep_net: "Таза касса:",
+            title_exp: "📉 Чыгымдар", btn_add_exp: "Жазуу", title_hist: "📋 Сатуу тарыхы", btn_wa: "WhatsApp отчет",
+            title_manage: "⚙️ Башкаруу", btn_new_month: "🔄 Жаңы ай (Карыз калат)", btn_clear_zero: "🧹 0 болгонду өчүрүү", btn_clear_all: "⚠️ БААРЫН ӨЧҮРҮҮ",
+            title_debt_book: "📒 Карыз китеби", total_debt: "Жалпы:", lbl_opt_mode: "📦 ОПТОМ БАА МЕНЕН", lbl_discount: "🎁 Скидка (сом):",
+            btn_backup: "💾 БАЗАНЫ САКТОО", btn_restore: "📂 БАЗАНЫ ЖҮКТӨӨ",
+            msg_fill: "⚠️ Баарын жазыңыз!", msg_added: "✅ Кошулду!", msg_updated: "🔄 Жаңыртылды!", msg_del_confirm: "Өчүрөсүзбү?",
+            msg_zakup_ok: "Баары жетиштүү!",
+            msg_no_base: "⚠️ Базада жок!", msg_basket_empty: "Корзина бош!", msg_stock_low: "Складда аз!",
+            msg_debt_confirm: "Карызга жазылды!", msg_sold: "Сатылды! ✅", 
+            msg_pay_ask: "Канча төлөйт?", msg_pay_ok: "сом кабыл алынды!", msg_return: "Толук Возврат?",
+            msg_new_month: "Жаңы айды баштайсызбы?\n\n- Сатуу тарыхы өчөт.\n- Касса 0 болот.\n- КАРЫЗДАР КАЛАТ.\n- Товарлар калат.",
+            msg_new_month_ok: "Тарых тазаланды! Карыздар калды.",
+            msg_clear_zero: "Саны 0 болгондорду өчүрөсүзбү?", msg_clear_all: "⚠️ БҮТ БАЗАНЫ ӨЧҮРӨСҮЗБҮ?\nКайтарып болбойт!",
+            msg_backup_ok: "Файл сакталды! Аны WhatsAppка жиберип коюңуз.", msg_restore_ok: "База ийгиликтүү жүктөлдү!", msg_restore_err: "Файл туура эмес!",
+            txt_debt: "Карыз:", txt_paid: "Төлөндү:", txt_pay: "Төлөө", txt_return: "Возврат", txt_client_def: "Кардар",
+            title_list: "📝 Тизме", lbl_low_stock_auto: "📉 Аз калгандар (Авто):", lbl_manual_list: "✍️ Кол менен кошулган:",
+            btn_revision_mode: "🔍 РЕВИЗИЯ", btn_share_wa: "📤 WhatsAppка жөнөтүү",
+            lbl_unit: "Бирдик:", lbl_size: "Размер:",
+            lbl_series: "📏 Линейка (серия) менен кошуу", lbl_series_ph: "42, 44, 46, 48...", lbl_qty_each: "Ар бир размерден канчадан:",
+            lbl_series_sale: "📏 Линейка (серия) менен сатуу",
+            inv_title: "ЧЕК", inv_date: "Убактысы", inv_client: "Кардар", inv_tov: "Товар", inv_kol: "Саны", inv_price: "Баа", inv_sum: "Сум", inv_disc: "Скидка", inv_tot: "ЖАЛПЫ",
+            wa_title: "*ОТЧЕТ*", wa_cash: "Касса", wa_debt: "Карыз", wa_exp: "Чыгым", wa_net: "ТАЗА",
+            p_return_qty: "Канча даана кайтарасыз? (Бардыгы:", p_pay_amount: "Канча төлөйт?", msg_restored: "Возврат кылынды!",
+            opt_all_cat: "-- Бардык категориялар --", lbl_cat: "📂 Категория:",
+            lbl_hidden: "👁️‍🗨️ Жашырылгандар:", btn_scan: "📷 СКАНЕР", btn_search: "🔍 ИЗДӨӨ", btn_save_rev: "✅ САКТОО",
+            lbl_sys_count: "Программада:", lbl_fact_count: "Факт (Чынында):", title_revision: "🔍 РЕВИЗИЯ",
+            msg_exists: "📦 Базада бар экен!", msg_search_inet: "🔍 Интернеттен изделүүдө...", msg_found: "✅ Аты табылды!", msg_not_found: "❌ Табылган жок.",
+            msg_edit_ok: "✅ Оңдолду!", msg_series_added: "түр кошулду!", btn_suppliers: "🚛 Поставщиктер",
+            // Placeholders
+            ph_cat: "Тизмеден тандаңыз же жазыңыз...", ph_prod: "...", ph_search_stock: "🔍 Товар издөө...", ph_search_sale: "Аты же штрих-код...",
+            ph_prod_name: "Товар аты...", ph_exp_desc: "Эмнеге кетти (Обед, жол кире...)"
+        },
+        ru: {
+            nav_sale: "Продажа", nav_stock: "Склад", nav_clients: "Клиенты", nav_report: "Отчет", nav_list: "Список",
+            title_sale: "✨ Новая продажа", lbl_anon: "Инкогнито", lbl_search: "🔍 Поиск или Сканер:",
+            inf_stock: "📦 Остаток:", inf_cost: "💰 Себес:", inf_opt: "Опт:",
+            lbl_price: "Цена:", lbl_qty: "Кол-во:", btn_to_cart: "🛒 В КОРЗИНУ",
+            title_cart: "🛒 Корзина:", th_prod: "Товар", th_qty: "Кол", th_sum: "Сумма", th_price: "Цена",
+            total: "Итого:", lbl_debt: "❗️ В ДОЛГ", btn_check: "🖨 ЧЕК", btn_sell: "✅ ПРОДАТЬ",
+            title_stock: "📦 Склад (Добавить)", lbl_prod_name: "Название или Штрих-код:", lbl_cost_buy: "Покупка:", lbl_cost_sell: "Продажа:", lbl_cost_opt: "Оптовая цена:", lbl_qty_add: "Количество:",
+            btn_add_base: "📥 ДОБАВИТЬ", btn_save_edit: "💾 СОХРАНИТЬ", btn_low: "📉 Мало товара", btn_import: "📥 Загрузка из Excel",
+            btn_load: "Загрузить", btn_close: "Закрыть", title_in_stock: "На складе:",
+            title_clients: "👥 Клиенты", btn_debtors: "📒 Должники", lbl_client_name: "Имя:", btn_add_client: "Добавить", title_list: "Список:", title_list_clients: "Список:",
+            title_report: "📊 Отчет", rep_rev: "Выручка:", rep_debt: "Долги:", rep_prof: "Прибыль:", rep_exp: "Расход:", rep_net: "Чистая касса:",
+            title_exp: "📉 Расходы", btn_add_exp: "Записать", title_hist: "📋 История продаж", btn_wa: "WhatsApp отчет",
+            title_manage: "⚙️ Управление", btn_new_month: "🔄 Новый месяц (Долги останутся)", btn_clear_zero: "🧹 Очистить пустые (0)", btn_clear_all: "⚠️ ОЧИСТИТЬ ВСЕ",
+            title_debt_book: "📒 Книга долгов", total_debt: "Всего:", lbl_opt_mode: "📦 ОПТОВЫЙ РЕЖИМ", lbl_discount: "🎁 Скидка (сом):",
+            btn_backup: "💾 СОХРАНИТЬ БАЗУ", btn_restore: "📂 ЗАГРУЗИТЬ БАЗУ",
+            msg_fill: "⚠️ Заполните все поля!", msg_added: "✅ Добавлено!", msg_updated: "🔄 Обновлено!", msg_del_confirm: "Удалить?",
+            msg_zakup_ok: "Всего достаточно!",
+            msg_no_base: "⚠️ Нет в базе!", msg_basket_empty: "Корзина пуста!", msg_stock_low: "Недостаточно на складе!",
+            msg_debt_confirm: "Записано в долг!", msg_sold: "Продано! ✅", 
+            msg_pay_ask: "Сколько вносит?", msg_pay_ok: "сом принято!", msg_return: "Полный возврат?",
+            msg_new_month: "Начать новый месяц?\n\n- История продаж очистится.\n- Касса обнулится.\n- ДОЛГИ ОСТАНУТСЯ.\n- Товары останутся.",
+            msg_new_month_ok: "История очищена! Долги оставлены.",
+            msg_clear_zero: "Удалить товары с кол-вом 0?", msg_clear_all: "⚠️ УДАЛИТЬ ВСЮ БАЗУ ПОЛНОСТЬЮ?\nНеобратимо!",
+            msg_backup_ok: "Файл сохранен! Отправьте его себе в WhatsApp.", msg_restore_ok: "База успешно загружена!", msg_restore_err: "Ошибка файла!",
+            txt_debt: "Долг:", txt_paid: "Оплачено:", txt_pay: "Оплатить", txt_return: "Возврат", txt_client_def: "Клиент",
+            title_list: "📝 Список закупа", lbl_low_stock_auto: "📉 Заканчиваются (Авто):", lbl_manual_list: "✍️ Вручную добавлено:",
+            btn_revision_mode: "🔍 РЕВИЗИЯ", btn_share_wa: "📤 Отправить в WhatsApp",
+            lbl_unit: "Ед. изм:", lbl_size: "Размер:",
+            lbl_series: "📏 Добавить линейкой (серией)", lbl_series_ph: "42, 44, 46, 48...", lbl_qty_each: "Сколько штук каждого размера:",
+            lbl_series_sale: "📏 Продать линейкой (серией)",
+            inv_title: "ЧЕК", inv_date: "Время", inv_client: "Клиент", inv_tov: "Товар", inv_kol: "Кол", inv_price: "Цена", inv_sum: "Сум", inv_disc: "Скидка", inv_tot: "ИТОГО",
+            wa_title: "*ОТЧЕТ*", wa_cash: "Касса", wa_debt: "Долг", wa_exp: "Расход", wa_net: "ЧИСТАЯ",
+            p_return_qty: "Сколько вернуть? (Всего:", p_pay_amount: "Сколько вносит?", msg_restored: "Возврат выполнен!",
+            opt_all_cat: "-- Все категории --", lbl_cat: "📂 Категория:",
+            lbl_hidden: "👁️‍🗨️ Скрытые:", btn_scan: "📷 СКАНЕР", btn_search: "🔍 ПОИСК", btn_save_rev: "✅ СОХРАНИТЬ",
+            lbl_sys_count: "В программе:", lbl_fact_count: "Факт (Реально):", title_revision: "🔍 РЕВИЗИЯ",
+            msg_exists: "📦 Есть в базе!", msg_search_inet: "🔍 Поиск в интернете...", msg_found: "✅ Найдено!", msg_not_found: "❌ Не найдено.",
+            msg_edit_ok: "✅ Изменено!", msg_series_added: "видов добавлено!", btn_suppliers: "🚛 Поставщики",
+            // Placeholders
+            ph_cat: "Выберите или напишите...", ph_prod: "...", ph_search_stock: "🔍 Поиск товара...", ph_search_sale: "Название или штрих-код...",
+            ph_prod_name: "Название товара...", ph_exp_desc: "На что потрачено (Обед, проезд...)"
+        }
+    };
+
+    let curLang = localStorage.getItem('crm_lang') || 'kg';
+    function setLang(lang) { curLang = lang; localStorage.setItem('crm_lang', lang); updateUI(); updateSizeLabel(); toggleSeriesMode(); }
+    function txt(key) { return langData[curLang][key] || key; }
+    
+    function updateUI() {
+        document.getElementById('btn-kg').classList.toggle('active', curLang === 'kg');
+        document.getElementById('btn-ru').classList.toggle('active', curLang === 'ru');
+        
+        document.querySelectorAll('[data-lng]').forEach(el => {
+            const key = el.getAttribute('data-lng');
+            if(langData[curLang][key]) {
+                if(el.getElementsByTagName('span').length > 0) { 
+                    const icon = el.getElementsByTagName('span')[0].outerHTML; 
+                    el.innerHTML = icon + " " + langData[curLang][key]; 
+                    if(key === 'nav_list') el.innerHTML += ` <b id="zakup-badge" class="badge">!</b>`;
+                } else { 
+                    el.innerText = langData[curLang][key]; 
+                }
+            }
+        });
+
+        document.querySelectorAll('[data-lng-placeholder]').forEach(el => {
+            const key = el.getAttribute('data-lng-placeholder');
+            if(langData[curLang][key]) {
+                el.placeholder = langData[curLang][key];
+            }
+        });
+        
+        renderAll();
+    }
+
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.scan-row')) {
+            document.getElementById('stock-results').style.display = 'none';
+            document.getElementById('sale-results').style.display = 'none';
+        }
+    });
+
+    let products = JSON.parse(localStorage.getItem('products')) || [];
+    let clients = JSON.parse(localStorage.getItem('clients')) || [];
+    let sales = JSON.parse(localStorage.getItem('sales')) || [];
+    let expenses = JSON.parse(localStorage.getItem('expenses')) || [];
+    let zakupList = JSON.parse(localStorage.getItem('zakupList')) || [];
+    let suppliers = JSON.parse(localStorage.getItem('suppliers')) || [];
+    let basket = [];
+
+    products.forEach(p => { 
+        if(!p.price) p.price = p.cost; 
+        if(!p.priceWholesale) p.priceWholesale = p.price; 
+        if(!p.unit) p.unit = 'шт';
+        if(!p.category) p.category = ''; 
+        if(p.ignoreRestock === undefined) p.ignoreRestock = false;
+        if(p.lastSold === undefined) p.lastSold = 0;
+    });
+
+    function showPage(pageId) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(pageId).classList.add('active');
+        const btns = document.querySelectorAll('.nav-btn');
+        if(pageId === 'page-sale') btns[0].classList.add('active');
+        if(pageId === 'page-stock') btns[1].classList.add('active');
+        if(pageId === 'page-zakup') btns[2].classList.add('active');
+        if(pageId === 'page-clients') btns[3].classList.add('active');
+        if(pageId === 'page-history') btns[4].classList.add('active');
+        if(pageId === 'page-zakup') renderZakupPage();
+        if(pageId === 'page-history') { renderHistory(); }
+        if(pageId === 'page-clients') { renderClients(); }
+    }
+
+    let html5QrCode;
+    let currentScanTarget = '';
+
+    function startScanner(targetId) {
+        if (typeof Html5Qrcode === 'undefined') {
+            alert("Интернет жок! Сканер иштебейт. Кол менен жазыңыз.");
+            return;
+        }
+
+        currentScanTarget = targetId;
+        document.getElementById('scanner-modal').style.display = 'block';
+
+        if (html5QrCode && html5QrCode.isScanning) {
+            html5QrCode.stop().then(() => {
+                initCamera();
+            }).catch(err => {
+                console.error(err);
+                initCamera();
+            });
+        } else {
+            initCamera();
+        }
+    }
+
+    function initCamera() {
+        html5QrCode = new Html5Qrcode("reader");
+        html5QrCode.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 250, height: 250 } }, 
+            (decodedText, decodedResult) => {
+                stopScanner();
+                if(currentScanTarget === 'sale-search') { 
+                    document.getElementById('sale-search').value = decodedText;
+                    searchSaleProduct();
+                    let match = products.find(p => p.name.toLowerCase().includes(decodedText.toLowerCase()));
+                    if(match) {
+                        document.getElementById('sale-search').value = match.name;
+                        onSaleProductSelect();
+                        if(navigator.vibrate) navigator.vibrate(200);
+                        document.getElementById('sale-qty').focus();
+                    } else {
+                        showMobileToast(txt('msg_not_found'));
+                    }
+                }
+                else if(currentScanTarget === 'm-name') {
+                    let exist = products.find(p => p.name.toLowerCase().includes(decodedText.toLowerCase()));
+                    if(exist) { document.getElementById('m-name').value = exist.name; fillStockForm(exist); showMobileToast(txt('msg_exists')); } 
+                    else { if(navigator.onLine) searchOnline(decodedText); else { document.getElementById('m-name').value = decodedText; showMobileToast(txt('msg_not_found')); } }
+                } 
+                else if(currentScanTarget === 'rev-scan-input') { document.getElementById('rev-scan-input').value = decodedText; processRevisionCode(); }
+                else { document.getElementById(currentScanTarget).value = decodedText; }
+                
+                if(navigator.vibrate) navigator.vibrate(100);
+            }, 
+            (errorMessage) => { }
+        ).catch(err => { 
+            console.log("Camera failed (HTTPS needed)");
+            document.getElementById('scanner-modal').style.display = 'none'; 
+            showMobileToast("Сканер иштеген жок (HTTPS керек)");
+        });
+    }
+
+    function stopScanner() { 
+        if(html5QrCode) { 
+            try {
+                if(html5QrCode.isScanning) {
+                    html5QrCode.stop().then(() => { 
+                        document.getElementById('scanner-modal').style.display = 'none'; 
+                        html5QrCode.clear(); 
+                    }).catch(err => {
+                        document.getElementById('scanner-modal').style.display = 'none'; 
+                    });
+                } else {
+                     document.getElementById('scanner-modal').style.display = 'none'; 
+                }
+            } catch(e) {
+                 document.getElementById('scanner-modal').style.display = 'none'; 
+            }
+        } else { 
+            document.getElementById('scanner-modal').style.display = 'none'; 
+        } 
+    }
+    
+    function searchOnline(barcode) {
+        showMobileToast(txt('msg_search_inet'));
+        document.getElementById('m-name').value = barcode + "...";
+        fetch(`https://world.openfoodfacts.org/api/v0/product/${barcode}.json`).then(response => response.json()).then(data => {
+            if (data.status === 1 && data.product && data.product.product_name) {
+                document.getElementById('m-name').value = `${barcode} - ${data.product.product_name}`; showMobileToast(txt('msg_found')); document.getElementById('m-cost').focus();
+            } else { document.getElementById('m-name').value = barcode; showMobileToast(txt('msg_not_found')); }
+        }).catch(err => { document.getElementById('m-name').value = barcode; });
+    }
+
+    let editingProductId = null;
+    function searchStockProduct() {
+        let val = document.getElementById('m-name').value.trim().toLowerCase();
+        let list = document.getElementById('stock-results');
+        list.innerHTML = '';
+        if(val.length < 1) { list.style.display = 'none'; return; }
+        let matches = products.filter(p => p.name.toLowerCase().includes(val));
+        matches.slice(0, 5).forEach(p => {
+            let li = document.createElement('li');
+            li.innerHTML = `<b>${p.name}</b> <span style="color:#777; font-size:12px;">(${p.size||''} ${p.unit})</span>`;
+            li.onclick = function() { document.getElementById('m-name').value = p.name; fillStockForm(p); list.style.display = 'none'; };
+            list.appendChild(li);
+        });
+        if(matches.length > 0) list.style.display = 'block'; else list.style.display = 'none';
+    }
+
+    function fillStockForm(exist) {
+        document.getElementById('m-cost').value = exist.cost; 
+        document.getElementById('m-price').value = exist.price || exist.cost;
+        document.getElementById('m-price-opt').value = exist.priceWholesale || exist.price;
+        if(exist.unit) document.getElementById('m-unit').value = exist.unit;
+        if(exist.category) document.getElementById('m-category').value = exist.category;
+        updateSizeLabel(); 
+        if(exist.size) document.getElementById('m-size').value = exist.size;
+    }
+
+    function toggleSeriesMode() {
+        let isSeries = document.getElementById('is-series').checked;
+        let sizeInp = document.getElementById('m-size');
+        if (isSeries) { sizeInp.placeholder = txt('lbl_series_ph'); document.getElementById('lbl-qty-main').innerText = txt('lbl_qty_each'); } 
+        else { updateSizeLabel(); document.getElementById('lbl-qty-main').innerText = txt('lbl_qty_add'); }
+    }
+
+    function updateSizeLabel() {
+        let unit = document.getElementById('m-unit').value;
+        let lbl = document.getElementById('lbl-size-dyn');
+        let inp = document.getElementById('m-size');
+        if (document.getElementById('is-series').checked) { lbl.innerText = txt('lbl_size'); inp.placeholder = txt('lbl_series_ph'); return; }
+        if(unit === 'шт') { lbl.innerText = txt('lbl_size'); inp.placeholder = "XL, 42..."; } 
+        else { lbl.innerText = txt('lbl_size'); inp.placeholder = "..."; }
+    }
+
+    function editStockProduct(id) {
+        const p = products.find(x => x.id === id);
+        if(!p) return;
+        editingProductId = id;
+        document.getElementById('edit-indicator').style.display = 'block';
+        document.getElementById('btn-add-stock').innerText = txt('btn_save_edit');
+        document.getElementById('btn-add-stock').style.background = '#2196f3';
+        document.getElementById('m-name').value = p.name;
+        document.getElementById('m-category').value = p.category || '';
+        document.getElementById('m-cost').value = p.cost;
+        document.getElementById('m-price').value = p.price;
+        document.getElementById('m-price-opt').value = p.priceWholesale;
+        document.getElementById('m-count').value = p.count;
+        document.getElementById('m-unit').value = p.unit;
+        document.getElementById('m-size').value = p.size;
+        window.scrollTo(0, 0); 
+    }
+
+    function cancelEditMode() {
+        editingProductId = null;
+        document.getElementById('edit-indicator').style.display = 'none';
+        document.getElementById('btn-add-stock').innerText = txt('btn_add_base');
+        document.getElementById('btn-add-stock').style.background = 'linear-gradient(135deg, #25d366, #128c7e)';
+        document.getElementById('m-name').value = ''; document.getElementById('m-cost').value = ''; document.getElementById('m-price').value = '';
+        document.getElementById('m-price-opt').value = ''; document.getElementById('m-count').value = ''; document.getElementById('m-size').value = '';
+        document.getElementById('m-category').value = '';
+    }
+
+    function addMobileProduct() {
+        let name = document.getElementById('m-name').value.trim();
+        let cat = document.getElementById('m-category').value.trim(); 
+        let cost = Number(document.getElementById('m-cost').value);
+        let price = Number(document.getElementById('m-price').value);
+        let priceOpt = Number(document.getElementById('m-price-opt').value);
+        let count = Number(document.getElementById('m-count').value); 
+        let unit = document.getElementById('m-unit').value;
+        let sizeVal = document.getElementById('m-size').value.trim();
+        let isSeries = document.getElementById('is-series').checked;
+
+        if (!name) { showMobileToast(txt('msg_fill')); return; }
+        if(isNaN(cost)) cost = 0; if(isNaN(price) || !price) price = cost; if(isNaN(priceOpt) || !priceOpt) priceOpt = price;
+
+        if (editingProductId !== null) {
+            let exist = products.find(p => p.id === editingProductId);
+            if(exist) {
+                exist.name = name; exist.category = cat; exist.cost = cost; exist.price = price; 
+                exist.priceWholesale = priceOpt; exist.count = count; 
+                exist.unit = unit; exist.size = sizeVal;
+                showMobileToast(txt('msg_edit_ok')); cancelEditMode(); saveData(); renderStock(); return;
+            }
+        }
+
+        if (isSeries && sizeVal.length > 0) {
+            let sizes = sizeVal.split(/[,\s]+/).filter(s => s.trim().length > 0);
+            if(sizes.length === 0) { showMobileToast("⚠️ Size?"); return; }
+            let addedCount = 0;
+            sizes.forEach(s => {
+                let sClean = s.trim();
+                let exist = products.find(p => p.name.toLowerCase() === name.toLowerCase() && p.size === sClean);
+                if (exist) {
+                    exist.count += count; exist.cost = cost; exist.price = price; exist.priceWholesale = priceOpt; exist.unit = unit; exist.category = cat;
+                } else {
+                    products.unshift({ id: Date.now() + Math.random(), name, category: cat, cost, price, priceWholesale: priceOpt, count, unit, size: sClean, lastSold: 0 });
+                }
+                addedCount++;
+            });
+            showMobileToast(`✅ ${addedCount} ${txt('msg_series_added')}`);
+        } else {
+            let exist = products.find(p => p.name.toLowerCase() === name.toLowerCase() && p.size === sizeVal); 
+            if (exist) {
+                exist.count += count; exist.cost = cost; exist.price = price; exist.priceWholesale = priceOpt; exist.unit = unit; exist.category = cat;
+                showMobileToast(txt('msg_updated'));
+            } else {
+                products.unshift({ id: Date.now(), name, category: cat, cost, price, priceWholesale: priceOpt, count, unit, size: sizeVal, lastSold: 0 });
+                showMobileToast(txt('msg_added'));
+            }
+        }
+        if(navigator.vibrate) navigator.vibrate(100); 
+        saveData(); renderStock();
+        document.getElementById('m-name').value = ''; document.getElementById('m-cost').value = ''; document.getElementById('m-price').value = ''; 
+        document.getElementById('m-price-opt').value = ''; document.getElementById('m-count').value = ''; document.getElementById('m-size').value = ''; 
+        document.getElementById('stock-results').style.display = 'none'; document.getElementById('m-name').focus();
+    }
+
+    function showMobileToast(msg) { let t = document.getElementById('mobile-toast'); t.innerText = msg; t.style.display = 'block'; setTimeout(() => { t.style.display = 'none'; }, 2000); }
+    function filterStockMobile() {
+        let filter = document.getElementById("m-search").value.toUpperCase();
+        let tr = document.getElementById("stock-table").getElementsByTagName("tr");
+        for (let i = 0; i < tr.length; i++) {
+            let td = tr[i].getElementsByTagName("td")[0];
+            if (td) { tr[i].style.display = (td.textContent.toUpperCase().indexOf(filter) > -1) ? "" : "none"; }
+        }
+    }
+    function deleteProduct(id) { if(confirm(txt('msg_del_confirm'))) { products = products.filter(p => p.id !== id); saveData(); renderStock(); } }
+
+    function renderStock() { 
+        const tbody = document.getElementById('stock-table'); tbody.innerHTML = ''; 
+        const catList = document.getElementById('category-list'); catList.innerHTML = '';
+        const cats = [...new Set(products.map(p => p.category).filter(c => c))];
+        cats.forEach(c => { let op = document.createElement('option'); op.value = c; catList.appendChild(op); });
+
+        const saleFilter = document.getElementById('sale-category-filter');
+        const currentFilter = saleFilter.value;
+        saleFilter.innerHTML = `<option value="">${txt('opt_all_cat')}</option>`;
+        cats.forEach(c => { saleFilter.innerHTML += `<option value="${c}">${c}</option>`; });
+        saleFilter.value = currentFilter;
+
+        products.forEach(p => { 
+            let optP = p.priceWholesale || p.price;
+            let displayPrice = (p.price) ? `${p.cost} / <b>${p.price}</b>` : `${p.cost}`;
+            let sizeInfo = p.size ? `<span style="background:#e0e0e0; padding:2px 6px; border-radius:4px; font-size:12px; font-weight:bold;">${p.size}</span>` : '';
+            let catInfo = p.category ? `<br><small style="color:#777">📂 ${p.category}</small>` : '';
+            let stockClass = (p.count < 5) ? 'low-stock' : '';
+
+            let btns = `<button class="btn-small" style="background:#607d8b; color:white; margin-right:5px;" onclick="showPriceTag(${p.id})">🏷️</button>
+                        <button class="btn-small btn-edit" onclick="editStockProduct(${p.id})">✏️</button>
+                        <button onclick="deleteProduct(${p.id})" style="color:red; font-size:20px; background:none; border:none;">&times;</button>`;
+            
+            tbody.innerHTML += `<tr><td>${p.name} ${sizeInfo} ${catInfo}</td><td>${displayPrice}<br><small style="color:#0277bd">opt: ${optP}</small></td><td class="${stockClass}">${p.count} ${p.unit}</td><td style="white-space:nowrap;">${btns}</td></tr>`;
+        }); 
+        renderSaleForm();
+        renderZakupPage();
+    }
+    
+    function showPriceTag(id) {
+        let p = products.find(x => x.id === id);
+        if(!p) return;
+        document.getElementById('tag-name').innerText = p.name;
+        document.getElementById('tag-price').innerText = (p.price || 0) + ' с';
+        document.getElementById('tag-meta').innerText = (p.size ? 'Size: ' + p.size : '') + (p.category ? ' | ' + p.category : '');
+        document.getElementById('pricetag-screen').style.display = 'flex';
+    }
+    function closePriceTag() { document.getElementById('pricetag-screen').style.display = 'none'; }
+    function printPriceTag() { window.print(); }
+    
+    function bulkImport() { let text = document.getElementById('import-text').value; let lines = text.split('\n'); let count = 0; lines.forEach(line => { let parts = line.split(','); if(parts.length >= 4) { let name = parts[0].trim(); let cost = Number(parts[1]); let price = Number(parts[2]); let qty = Number(parts[3]); if(name && cost && qty) { products.push({ id: Date.now() + Math.random(), name, cost, price, priceWholesale: price, count: qty, unit:'шт', size:'', lastSold: 0 }); count++; } } }); saveData(); renderStock(); alert(count + " " + txt('msg_added')); document.getElementById('import-text').value = ''; }
+
+    function openRevisionMode() { document.getElementById('revision-overlay').style.display = 'block'; document.getElementById('rev-scan-input').focus(); }
+    function closeRevisionMode() { document.getElementById('revision-overlay').style.display = 'none'; document.getElementById('rev-result').style.display = 'none'; document.getElementById('rev-scan-input').value = ''; }
+    let currentRevisionProduct = null;
+    function processRevisionCode() {
+        let code = document.getElementById('rev-scan-input').value.trim(); if(!code) return;
+        let product = products.find(p => p.name.includes(code));
+        if (product) { currentRevisionProduct = product; document.getElementById('rev-result').style.display = 'block'; document.getElementById('rev-prod-name').innerText = product.name; document.getElementById('rev-prod-detail').innerText = (product.size ? `Size: ${product.size}, ` : '') + (product.unit || 'шт'); document.getElementById('rev-sys-count').innerText = product.count; document.getElementById('rev-real-count').value = ''; document.getElementById('rev-real-count').focus(); } 
+        else { alert(txt('msg_not_found')); document.getElementById('rev-result').style.display = 'none'; }
+    }
+    function saveRevision() {
+        if(!currentRevisionProduct) return; let realCount = parseFloat(document.getElementById('rev-real-count').value); if(isNaN(realCount)) return alert("Error!");
+        let diff = realCount - currentRevisionProduct.count; currentRevisionProduct.count = realCount; saveData(); renderStock(); alert(`${txt('msg_edit_ok')}\n${txt('lbl_sys_count')} ${currentRevisionProduct.count - diff}\n${txt('lbl_fact_count')} ${realCount}`); document.getElementById('rev-result').style.display = 'none'; document.getElementById('rev-scan-input').value = ''; document.getElementById('rev-scan-input').focus();
+    }
+
+    function showSuppliers() { renderSuppliers(); document.getElementById('suppliers-screen').style.display = 'block'; }
+    function renderSuppliers() {
+        const list = document.getElementById('suppliers-list'); list.innerHTML = '';
+        if(suppliers.length === 0) list.innerHTML = '<p style="color:#777;text-align:center;">Тизме бош.</p>';
+        suppliers.forEach(s => {
+            list.innerHTML += `<div class="card" style="border-left:5px solid #0277bd;"><div style="display:flex; justify-content:space-between; align-items:center;"><h3 style="margin:0;">👤 ${s.name}</h3><b style="color:red; font-size:18px;">-${s.debt} с</b></div><div style="color:#555; font-size:14px; margin-bottom:10px;">📞 ${s.phone || 'жок'}</div><div style="display:flex; gap:10px;"><button onclick="paySupplier(${s.id})" class="btn-small btn-pay" style="flex:1; padding:10px;">💵 Төлөө</button><button onclick="deleteSupplier(${s.id})" style="background:none; border:none; color:red; font-size:20px;">🗑️</button></div></div>`;
+        });
+    }
+    function addSupplier() { const name = document.getElementById('sup-name').value.trim(); const phone = document.getElementById('sup-phone').value.trim(); const debt = Number(document.getElementById('sup-debt').value); if(!name) return alert(txt('msg_fill')); suppliers.push({ id: Date.now(), name, phone, debt: debt || 0 }); saveData(); renderSuppliers(); document.getElementById('sup-name').value = ''; document.getElementById('sup-phone').value = ''; document.getElementById('sup-debt').value = ''; }
+    function paySupplier(id) { let sup = suppliers.find(s => s.id === id); if(!sup) return; let amount = prompt(`Канча төлөдүңүз? (Карыз: ${sup.debt})`); if(!amount) return; let val = Number(amount); if(isNaN(val) || val <= 0) return alert("Error!"); sup.debt -= val; if(sup.debt < 0) sup.debt = 0; if(confirm("Чыгымдарга кошосузбу?")) { expenses.push({ id: Date.now(), date: new Date().toLocaleDateString(), desc: `Төлөө: ${sup.name}`, amount: val }); } saveData(); renderSuppliers(); }
+    function deleteSupplier(id) { if(confirm("Өчүрөсүзбү?")) { suppliers = suppliers.filter(s => s.id !== id); saveData(); renderSuppliers(); } }
+
+    function renderZakupPage() {
+        const autoListEl = document.getElementById('zakup-auto-list'); const manualListEl = document.getElementById('zakup-manual-list'); const ignoredListEl = document.getElementById('zakup-ignored-list'); const ignoredSec = document.getElementById('ignored-section');
+        autoListEl.innerHTML = ''; manualListEl.innerHTML = ''; ignoredListEl.innerHTML = '';
+        let lowStock = products.filter(p => p.count < 5); 
+        let hasIgnored = false;
+        if(lowStock.length > 0) document.getElementById('zakup-badge').style.display = 'inline-block'; else document.getElementById('zakup-badge').style.display = 'none';
+
+        if(lowStock.length === 0) { autoListEl.innerHTML = `<li style="color:#aaa; padding:10px;">${txt('msg_zakup_ok')}</li>`; } 
+        else {
+            lowStock.forEach(p => {
+                if (p.ignoreRestock) { hasIgnored = true; ignoredListEl.innerHTML += `<li style="padding:5px; border-bottom:1px solid #eee; display:flex; justify-content:space-between;"><span>${p.name}</span><button onclick="toggleIgnore(${p.id})" style="border:1px solid #ccc; background:white; color:green; border-radius:4px; font-size:12px;">Reset</button></li>`; } 
+                else { autoListEl.innerHTML += `<li style="padding:10px; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center;"><div><span>📦 ${p.name} ${p.size ? '('+p.size+')' : ''}</span> <b style="color:red; margin-left:5px;">${p.count} ${p.unit}</b></div><button onclick="toggleIgnore(${p.id})" style="border:none; background:none; font-size:18px;" title="Көрсөтпө">👁️‍🗨️</button></li>`; }
+            });
+        }
+        ignoredSec.style.display = hasIgnored ? 'block' : 'none';
+        zakupList.forEach((item, index) => { manualListEl.innerHTML += `<li style="padding:10px; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center;"><span>📝 ${item}</span><button onclick="removeZakupItem(${index})" style="color:red; background:none; border:none; font-size:20px;">&times;</button></li>`; });
+    }
+    function toggleIgnore(id) { let p = products.find(x => x.id === id); if(p) { p.ignoreRestock = !p.ignoreRestock; saveData(); renderZakupPage(); } }
+    function addZakupItem() { let val = document.getElementById('zakup-input').value; if(val) { zakupList.push(val); document.getElementById('zakup-input').value = ''; saveData(); renderZakupPage(); } }
+    function removeZakupItem(index) { zakupList.splice(index, 1); saveData(); renderZakupPage(); }
+    function shareZakupList() { let text = "*🛍️ ZAKUP LIST:*\n\n*📉 AUTO:*\n"; products.filter(p => p.count < 5 && !p.ignoreRestock).forEach(p => text += `- ${p.name} (${p.count})\n`); text += "\n*✍️ MANUAL:*\n"; zakupList.forEach(item => text += `- ${item}\n`); window.open("https://wa.me/?text=" + encodeURIComponent(text), '_blank'); }
+
+    function searchSaleProduct() {
+        let val = document.getElementById('sale-search').value.trim().toLowerCase();
+        let catFilter = document.getElementById('sale-category-filter').value;
+        let list = document.getElementById('sale-results');
+        list.innerHTML = '';
+        if(val.length < 1 && catFilter === "") { list.style.display = 'none'; onSaleProductSelect(); return; }
+        
+        let matches = products.filter(p => { 
+            let nameMatch = p.name.toLowerCase().includes(val); 
+            let catMatch = (catFilter === "") || (p.category === catFilter); 
+            return nameMatch && catMatch; 
+        });
+        
+        matches.slice(0, 5).forEach(p => {
+            let li = document.createElement('li');
+            li.innerHTML = `<b>${p.name}</b> <span style="font-size:12px;color:#555">(${p.price}с) [${p.size || '-'}]</span>`;
+            li.onclick = function() { 
+                document.getElementById('sale-search').value = p.name; 
+                onSaleProductSelect(); 
+                list.style.display = 'none'; 
+                document.getElementById('sale-qty').focus(); 
+            };
+            list.appendChild(li);
+        });
+        if(matches.length > 0) list.style.display = 'block'; else list.style.display = 'none';
+        onSaleProductSelect(); 
+    }
+
+    function renderSaleForm() {
+        const cList = document.getElementById('client-list-data');
+        cList.innerHTML = ''; 
+        clients.forEach(c => { 
+            let opt = document.createElement('option');
+            opt.value = c.name;
+            cList.appendChild(opt);
+        });
+        toggleClientSelect();
+    }
+    
+    function toggleClientSelect() { 
+        const isAnon = document.getElementById('anon-sale').checked; 
+        const selectBox = document.getElementById('sale-client'); 
+        const clearBtn = document.querySelector('.clear-btn');
+        
+        if(isAnon) { 
+            selectBox.style.display = 'none'; 
+            clearBtn.style.display = 'none';
+            selectBox.value = ""; 
+        } else { 
+            selectBox.style.display = 'block'; 
+            clearBtn.style.display = 'flex';
+        } 
+    }
+    
+    function clearClientSelection() {
+        const sel = document.getElementById('sale-client');
+        sel.value = "";
+        document.getElementById('anon-sale').checked = true;
+        toggleClientSelect();
+    }
+    
+    let selectedProduct = null;
+    function onSaleProductSelect() {
+        const nameInput = document.getElementById('sale-search').value.trim();
+        const product = products.find(p => p.name.toLowerCase() === nameInput.toLowerCase()); 
+        const infoBox = document.getElementById('product-info');
+        const isWholesale = document.getElementById('is-wholesale').checked; 
+        let qw = document.getElementById('quick-weights');
+
+        if (product) {
+            selectedProduct = product; infoBox.style.display = 'block';
+            document.getElementById('info-name-size').innerText = product.name + (product.size ? ` [${product.size}]` : "");
+            document.getElementById('info-stock').innerText = product.count;
+            document.getElementById('info-unit').innerText = product.unit || 'шт'; document.getElementById('info-cost').innerText = product.cost;
+            let optP = product.priceWholesale || product.price; document.getElementById('info-opt-price').innerText = optP;
+            let finalPrice = isWholesale ? optP : (product.price ? product.price : product.cost);
+            document.getElementById('sale-price').value = finalPrice;
+            if (product.unit === 'кг' || product.unit === 'л' || product.unit === 'м') { qw.style.display = 'flex'; } else { qw.style.display = 'none'; }
+        } else { selectedProduct = null; infoBox.style.display = 'none'; document.getElementById('sale-price').value = ''; qw.style.display = 'none'; }
+    }
+    function setQty(val) { document.getElementById('sale-qty').value = val; }
+    function calcQtyBySum() {
+        let price = parseFloat(document.getElementById('sale-price').value);
+        if(!price || price <= 0) { showMobileToast("⚠️ Price?"); return; }
+        let sum = prompt("Сумма? (Канча сомго)"); if(sum === null) return; let sumVal = parseFloat(sum); if(isNaN(sumVal) || sumVal <= 0) return;
+        let qty = sumVal / price; document.getElementById('sale-qty').value = qty.toFixed(3); showMobileToast(`⚖️ ${sumVal}s = ${qty.toFixed(3)}`);
+    }
+    
+    function addToBasket() {
+        const priceInput = document.getElementById('sale-price'); const qtyInput = document.getElementById('sale-qty'); const nameInput = document.getElementById('sale-search');
+        const sellPrice = Number(priceInput.value); const qty = Number(qtyInput.value); const isSeriesSale = document.getElementById('is-series-sale').checked;
+        
+        if (isSeriesSale) {
+            let productName = nameInput.value.trim(); if(!productName && selectedProduct) productName = selectedProduct.name;
+            if(!productName) { showMobileToast("⚠️ Select product!"); return; }
+            let seriesItems = products.filter(p => p.name.toLowerCase() === productName.toLowerCase());
+            if(seriesItems.length === 0) { showMobileToast(txt('msg_not_found')); return; }
+            if(!sellPrice || !qty) { showMobileToast(txt('msg_fill')); return; }
+            let addedCount = 0;
+            seriesItems.forEach(item => {
+                let inBasketQty = basket.filter(b => b.prodId === item.id).reduce((sum, i) => sum + i.qty, 0);
+                if (item.count >= (qty + inBasketQty)) {
+                    let displayName = item.name + (item.size ? ` [${item.size}]` : "");
+                    basket.push({ prodId: item.id, prodName: displayName, unit: item.unit || 'шт', cost: item.cost, price: sellPrice, qty: qty, total: sellPrice * qty }); addedCount++;
+                }
+            });
+            if (addedCount > 0) { showMobileToast(`✅ ${addedCount} ${txt('msg_series_added')}`); } else { alert(txt('msg_stock_low')); return; }
+            renderBasket(); document.getElementById('sale-search').value=''; document.getElementById('sale-qty').value=''; return;
+        }
+
+        if (!selectedProduct) { let found = products.find(p => p.name.toLowerCase() === nameInput.value.toLowerCase()); if(found) selectedProduct = found; else { showMobileToast(txt('msg_no_base')); return; } }
+        if(!sellPrice || !qty) { showMobileToast(txt('msg_fill')); return; }
+        let inBasketQty = basket.filter(b => b.prodId === selectedProduct.id).reduce((sum, item) => sum + item.qty, 0);
+        if (selectedProduct.count < (qty + inBasketQty)) { alert(txt('msg_stock_low') + " " + selectedProduct.count); return; }
+        
+        let displayName = selectedProduct.name + (selectedProduct.size ? ` [${selectedProduct.size}]` : "");
+        basket.push({ prodId: selectedProduct.id, prodName: displayName, unit: selectedProduct.unit||'шт', cost: selectedProduct.cost, price: sellPrice, qty: qty, total: sellPrice * qty });
+        showMobileToast(`🛒 +1`); renderBasket(); 
+        document.getElementById('sale-search').value=''; document.getElementById('sale-qty').value=''; 
+        document.getElementById('product-info').style.display='none'; document.getElementById('sale-results').style.display='none'; selectedProduct=null; nameInput.focus();
+    }
+    
+    function renderBasket() {
+        const tbody = document.getElementById('basket-list'); const container = document.getElementById('basket-container'); 
+        const totalSpan = document.getElementById('basket-total'); const discountInput = document.getElementById('sale-discount');
+        tbody.innerHTML = ''; let grandTotal = 0;
+        basket.forEach((item, index) => { grandTotal += item.total; tbody.innerHTML += `<tr><td>${item.prodName}</td><td>${item.qty} ${item.unit}</td><td>${item.total.toFixed(0)}</td><td><button onclick="removeFromBasket(${index})" style="color:red; border:none; background:none; font-size:18px;">&times;</button></td></tr>`; });
+        let discount = Number(discountInput.value) || 0; let finalTotal = grandTotal - discount; if(finalTotal < 0) finalTotal = 0;
+        totalSpan.innerText = finalTotal.toFixed(0); container.style.display = basket.length > 0 ? 'block' : 'none';
+    }
+    function removeFromBasket(index) { basket.splice(index, 1); renderBasket(); }
+
+    function finishSale() {
+        if(basket.length === 0) return;
+        
+        let clientName = ""; 
+        const isAnon = document.getElementById('anon-sale').checked; 
+        const isDebt = document.getElementById('is-debt').checked;
+        const discountVal = Number(document.getElementById('sale-discount').value) || 0;
+        
+        if (isAnon) { 
+            clientName = txt('txt_client_def'); 
+        } else { 
+            clientName = document.getElementById('sale-client').value.trim(); 
+            if(!clientName) return alert(txt('msg_fill')); 
+            
+            let existingClient = clients.find(c => c.name.toLowerCase() === clientName.toLowerCase());
+            if (!existingClient) {
+                clients.push({ id: Date.now(), name: clientName });
+                saveData(); 
+                renderSaleForm();
+            }
+        }
+
+        const now = new Date().toLocaleString();
+        let totalBasketSum = basket.reduce((a, b) => a + b.total, 0); let finalSum = totalBasketSum - discountVal; if(finalSum < 0) finalSum = 0;
+        let paidAmount = finalSum; 
+        if(isDebt) {
+            let userPay = prompt(`${finalSum.toFixed(0)} сом. ${txt('msg_pay_ask')}`, ""); if(userPay === null) return; 
+            if(userPay.trim() === "") userPay = "0"; paidAmount = Number(userPay); if(isNaN(paidAmount) || paidAmount < 0) paidAmount = 0; if(paidAmount > finalSum) paidAmount = finalSum;
+        }
+        
+        let ratio = (totalBasketSum > 0) ? (finalSum / totalBasketSum) : 1;
+        
+        basket.forEach(item => {
+            const product = products.find(p => p.id === item.prodId); 
+            if(product) { product.count -= item.qty; product.lastSold = Date.now(); } 
+            let itemRealTotal = item.total * ratio; 
+            let itemCostTotal = item.cost * item.qty;
+            let itemProfit = itemRealTotal - itemCostTotal; 
+            let itemPaid = (finalSum > 0) ? paidAmount * (itemRealTotal / finalSum) : 0;
+            sales.unshift({ id: Date.now() + Math.random(), date: now, client: clientName, prodId: item.prodId, prodName: item.prodName, qty: item.qty, price: item.price, total: itemRealTotal, paid: itemPaid, profit: itemProfit, isReturned: false });
+        });
+        saveData(); if(isDebt && paidAmount < finalSum) alert(txt('msg_debt_confirm')); else alert(txt('msg_sold'));
+        basket = []; document.getElementById('sale-discount').value = 0; renderBasket(); document.getElementById('is-debt').checked = false;
+    }
+
+    // --- КАРДАРЛАРДЫ БАШКАРУУ ---
+    function addClient() { 
+        const name = document.getElementById('client-name').value.trim(); 
+        if(!name) return alert("Атын жазыңыз!"); 
+        
+        let exist = clients.find(c => c.name.toLowerCase() === name.toLowerCase());
+        if(exist) return alert("Бул кардар бар!");
+
+        clients.push({ id: Date.now(), name }); 
+        saveData(); 
+        document.getElementById('client-name').value = ''; 
+        renderClients();
+    }
+
+    function deleteClient(id) {
+        if(confirm("Чын эле бул кардарды өчүрөсүзбү?")) {
+            clients = clients.filter(c => c.id !== id);
+            saveData();
+            renderClients();
+        }
+    }
+
+    function renderClients() {
+        const list = document.getElementById('client-list');
+        list.innerHTML = '';
+        if(clients.length === 0) {
+            list.innerHTML = '<div style="text-align:center;color:#999;padding:20px;">Тизме бош</div>';
+            return;
+        }
+        clients.forEach(c => {
+            list.innerHTML += `
+                <div class="client-item">
+                    <div style="display:flex; align-items:center;">
+                        <span class="client-icon">👤</span>
+                        <span style="font-weight:bold; font-size:16px;">${c.name}</span>
+                    </div>
+                    <button class="delete-client-btn" onclick="deleteClient(${c.id})">🗑</button>
+                </div>
+            `;
+        });
+        renderSaleForm(); // Dropdown жаңыртуу
+    }
+    // ----------------------------
+
+    function showDebtors() {
+        const screen = document.getElementById('debtors-screen'); const content = document.getElementById('debtors-list-content'); const totalSumEl = document.getElementById('debtors-total-sum'); content.innerHTML = ''; 
+        let clientDebts = {}; let totalDebt = 0;
+        sales.forEach(s => { let debt = s.total - (s.paid || 0); if (!s.isReturned && debt > 0.1) { if (!clientDebts[s.client]) { clientDebts[s.client] = { name: s.client, totalDebt: 0, sales: [] }; } clientDebts[s.client].totalDebt += debt; clientDebts[s.client].sales.push(s); } });
+        let hasDebtors = false; let idx = 0;
+        for (let clientName in clientDebts) {
+            hasDebtors = true; let data = clientDebts[clientName]; totalDebt += data.totalDebt; idx++;
+            let detailRows = ""; data.sales.forEach(s => { let sDebt = s.total - (s.paid||0); detailRows += `<div style="display:flex; justify-content:space-between; margin-bottom:5px; border-bottom:1px solid #eee; padding-bottom:5px;"><div><div>${s.prodName} (${s.qty})</div><div style="font-size:12px;color:#777">${s.date}</div></div><div style="text-align:right"><b>${sDebt.toFixed(0)} с</b> <br><button class="btn-small btn-return" onclick="returnSale(${s.id})">↩️</button></div></div>`; });
+            content.innerHTML += `<div class="card" style="border-left: 5px solid #d32f2f;" onclick="toggleDetails('d-det-${idx}')"><div style="display:flex; justify-content:space-between;"><b style="color:#d32f2f; font-size:18px;">👤 ${data.name}</b><span style="color:#d32f2f; font-weight:bold; font-size:18px;">${data.totalDebt.toFixed(0)} с</span></div><div class="expand-hint">▼</div><div id="d-det-${idx}" class="details-box">${detailRows}<div style="margin-top:15px; text-align:right;"><button class="btn-small btn-pay" style="padding:10px 20px; font-size:14px;" onclick="event.stopPropagation(); payDebtForClient('${data.name}', ${data.totalDebt})">${txt('txt_pay')} 💵</button></div></div></div>`;
+        }
+        if(!hasDebtors) content.innerHTML = '<div style="text-align:center; padding:20px; color:#777;">Тизме бош! ✅</div>'; totalSumEl.innerText = totalDebt.toFixed(0); screen.style.display = 'block';
+    }
+    function toggleDetails(id) { let el = document.getElementById(id); if(el.style.display === 'block') el.style.display = 'none'; else el.style.display = 'block'; }
+    function payDebtForClient(clientName, currentTotalDebt) {
+        let amountStr = prompt(`${clientName}: ${currentTotalDebt.toFixed(0)} с. ${txt('p_pay_amount')}`, ""); if (!amountStr) return;
+        let amount = Number(amountStr); if (isNaN(amount) || amount <= 0) return alert("Error!"); if (amount > currentTotalDebt) amount = currentTotalDebt; 
+        let remainingPayment = amount; let clientSales = sales.filter(s => s.client === clientName && !s.isReturned && (s.total - (s.paid||0) > 0.1)); clientSales.sort((a, b) => a.id - b.id);
+        clientSales.forEach(s => { if (remainingPayment <= 0) return; let debt = s.total - (s.paid || 0); let payAmount = Math.min(debt, remainingPayment); s.paid = (s.paid || 0) + payAmount; remainingPayment -= payAmount; });
+        saveData(); alert(`${amount} ${txt('msg_pay_ok')}`); showDebtors();
+    }
+    
+    function returnSale(id) { 
+        event.stopPropagation(); 
+        const sale = sales.find(s => s.id === id); 
+        if(!sale || sale.isReturned) return;
+        let returnQtyStr = prompt(`${txt('p_return_qty')} ${sale.qty})`, sale.qty);
+        if(returnQtyStr === null) return;
+        let returnQty = parseFloat(returnQtyStr);
+        if(isNaN(returnQty) || returnQty <= 0 || returnQty > sale.qty) { alert("Error!"); return; }
+        const product = products.find(p => p.id === sale.prodId); 
+        if(returnQty === sale.qty) { if(product) product.count += sale.qty; sale.isReturned = true; } 
+        else { let refundRatio = returnQty / sale.qty; let refundTotal = sale.total * refundRatio; sale.qty -= returnQty; sale.total -= refundTotal; if(product) { let costPart = product.cost * returnQty; sale.profit -= (refundTotal - costPart); product.count += returnQty; } }
+        saveData(); if(document.getElementById('debtors-screen').style.display === 'block') showDebtors(); else renderHistory(); alert(txt('msg_restored'));
+    }
+    
+    function addExpense() { 
+        const desc = document.getElementById('exp-desc').value; const amnt = Number(document.getElementById('exp-amount').value); if(!desc || !amnt) return; 
+        expenses.push({ id: Date.now(), date: new Date().toLocaleDateString(), desc, amount: amnt }); 
+        saveData(); document.getElementById('exp-desc').value = ''; document.getElementById('exp-amount').value = ''; 
+    }
+    function deleteExpense(id) { if(confirm(txt('msg_del_confirm'))) { expenses = expenses.filter(e => e.id !== id); saveData(); } }
+
+    function renderHistory() {
+        const list = document.getElementById('history-list'); list.innerHTML = ''; 
+        let rev = 0, debtTotal = 0, prof = 0, exp = 0;
+        let groupedHistory = {};
+        sales.forEach(s => {
+            if(s.paid === undefined) s.paid = s.isPaid ? s.total : 0; 
+            if(!s.isReturned) { let debt = s.total - s.paid; rev += s.paid; debtTotal += debt; prof += s.profit; }
+            let key = s.date + "_" + s.client; if(!groupedHistory[key]) { groupedHistory[key] = { date: s.date, client: s.client, sales: [], total: 0, paid: 0 }; }
+            groupedHistory[key].sales.push(s); groupedHistory[key].total += s.total; groupedHistory[key].paid += s.paid;
+        });
+        Object.keys(groupedHistory).forEach((key, idx) => {
+            let h = groupedHistory[key]; let debt = h.total - h.paid;
+            let statusHTML = (debt > 0.1) ? `<span style="color:#d32f2f; font-weight:bold;">🔴 ${txt('txt_debt')} ${debt.toFixed(0)} с</span>` : `<span style="color:#2e7d32; font-weight:bold;">🟢 ${txt('txt_paid')}</span>`;
+            let detailRows = "";
+            h.sales.forEach(s => {
+                let retBtn = s.isReturned ? `<span style="color:red;font-size:12px;">(${txt('txt_return')})</span>` : `<button class="btn-small btn-return" onclick="returnSale(${s.id})">↩️</button>`;
+                let style = s.isReturned ? 'text-decoration:line-through; color:#999;' : '';
+                let profitHtml = (!s.isReturned) ? `<span style="font-size:11px; color:#aaa;">(P: ${s.profit.toFixed(0)})</span>` : '';
+                detailRows += `<div style="display:flex; justify-content:space-between; margin-bottom:5px; border-bottom:1px solid #eee;"><div style="${style}">${s.prodName} <br> ${s.qty} x ${s.price} = ${s.total.toFixed(0)} ${profitHtml}</div><div>${retBtn}</div></div>`;
+            });
+            list.innerHTML += `<div class="card" onclick="toggleDetails('h-det-${idx}')"><div style="display:flex; justify-content:space-between; align-items:center;"><div><b>${h.client}</b><br><span style="font-size:12px; color:#888;">${h.date}</span></div><div><span><b>${h.total.toFixed(0)} с</b></span><br>${statusHTML}</div></div><div class="expand-hint">▼</div><div id="h-det-${idx}" class="details-box">${detailRows}</div></div>`;
+        });
+        expenses.forEach(e => { 
+            if(!e.id) e.id = Math.random(); 
+            exp += e.amount; 
+            list.innerHTML += `<div class="card" style="background:#ffebee; border-left:5px solid #d32f2f; display:flex; justify-content:space-between; align-items:center;"><div><b style="color:#d32f2f">💸 ${e.desc}</b><br><small>${e.date}</small></div><div style="display:flex; gap:10px; align-items:center;"><b>-${e.amount}</b><button onclick="deleteExpense(${e.id})" style="color:red; background:none; border:none; font-weight:bold;">❌</button></div></div>`; 
+        });
+        document.getElementById('total-revenue').innerText = rev.toFixed(0); document.getElementById('total-debt').innerText = debtTotal.toFixed(0); document.getElementById('total-profit').innerText = prof.toFixed(0); document.getElementById('total-expense').innerText = exp.toFixed(0); document.getElementById('net-cash').innerText = (rev - exp).toFixed(0);
+        renderAnalytics();
+    }
+
+    function toggleAnalytics() {
+        const d = document.getElementById('analytics-dashboard');
+        d.style.display = (d.style.display === 'none') ? 'block' : 'none';
+    }
+
+    function renderAnalytics() {
+        let salesMap = {};
+        sales.forEach(s => {
+            if (!s.isReturned) {
+                if (!salesMap[s.prodName]) salesMap[s.prodName] = 0;
+                salesMap[s.prodName] += s.qty;
+            }
+        });
+        let sortedSales = Object.keys(salesMap).map(key => ({ name: key, qty: salesMap[key] })).sort((a, b) => b.qty - a.qty).slice(0, 5);
+        let maxQty = sortedSales.length > 0 ? sortedSales[0].qty : 1;
+        
+        let hitsHTML = "";
+        sortedSales.forEach(item => {
+            let width = (item.qty / maxQty) * 100;
+            hitsHTML += `<div style="margin-bottom:8px;">
+                <div style="display:flex; justify-content:space-between; font-size:13px;"><span>🔥 ${item.name}</span><b>${item.qty}</b></div>
+                <div style="background:#eee; height:8px; border-radius:4px; margin-top:2px; overflow:hidden;"><div style="background:#ff9800; height:100%; width:${width}%"></div></div>
+            </div>`;
+        });
+        document.getElementById('hits-container').innerHTML = hitsHTML || "<div style='text-align:center; color:#999'>Маалымат жок</div>";
+
+        let now = Date.now();
+        let monthMs = 30 * 24 * 60 * 60 * 1000;
+        let deadStock = products.filter(p => p.count > 0 && (now - p.lastSold > monthMs));
+        let deadHTML = "";
+        deadStock.slice(0, 10).forEach(p => {
+            let days = Math.floor((now - p.lastSold) / (1000 * 60 * 60 * 24));
+            let daysText = (p.lastSold === 0) ? "Эч качан" : days + " күн";
+            deadHTML += `<div style="border-bottom:1px solid #eee; padding:5px 0; font-size:13px; display:flex; justify-content:space-between;">
+                <span>❄️ ${p.name} (${p.count})</span><span style="color:#888">${daysText}</span>
+            </div>`;
+        });
+        document.getElementById('dead-stock-container').innerHTML = deadHTML || "<div style='text-align:center; color:#999'>Баары жакшы!</div>";
+    }
+
+    function showInvoicePreview(type = 'receipt') { 
+        if(basket.length === 0) return alert(txt('msg_basket_empty')); 
+        let clientName = document.getElementById('anon-sale').checked ? txt('txt_client_def') : (document.getElementById('sale-client').value || txt('txt_client_def')); 
+        let date = new Date().toLocaleString(); 
+        let total = 0; let discount = Number(document.getElementById('sale-discount').value) || 0; 
+
+        if (type === 'invoice') {
+            let rows = "";
+            basket.forEach((item, index) => { 
+                total += item.total; 
+                rows += `<tr>
+                    <td style="text-align:center">${index + 1}</td>
+                    <td>${item.prodName}</td>
+                    <td style="text-align:center">${item.unit}</td>
+                    <td style="text-align:center">${item.qty}</td>
+                    <td style="text-align:right">${item.price}</td>
+                    <td style="text-align:right">${item.total.toFixed(0)}</td>
+                </tr>`; 
+            });
+            let final = total - discount; 
+            let discountRow = (discount > 0) ? `<tr><td colspan="5" style="text-align:right; font-weight:bold;">${txt('inv_disc')}:</td><td style="text-align:right">${discount}</td></tr>` : ''; 
+
+            document.getElementById('invoice-content').innerHTML = `
+                <div class="nakladnoy-header">
+                    <h2>НАКЛАДНОЙ № ${Date.now().toString().slice(-6)}</h2>
+                    <p><b>Дата:</b> ${date}</p>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                    <div><b>Поставщик:</b> Магазин</div>
+                    <div><b>Получатель:</b> ${clientName}</div>
+                </div>
+                <table class="nakladnoy-table">
+                    <thead>
+                        <tr>
+                            <th style="width:30px">№</th>
+                            <th>Наименование товара</th>
+                            <th style="width:50px">Ед.</th>
+                            <th style="width:60px">Кол.</th>
+                            <th style="width:80px">Цена</th>
+                            <th style="width:100px">Сумма</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                    <tfoot>
+                        ${discountRow}
+                        <tr><td colspan="5" style="text-align:right; font-weight:bold;">ИТОГО:</td><td style="font-weight:bold; text-align:right">${final.toFixed(0)}</td></tr>
+                    </tfoot>
+                </table>
+                <div style="margin-top: 50px; display:flex; justify-content:space-between;">
+                    <div>Отпустил: __________________</div>
+                    <div>Получил: __________________</div>
+                </div>
+            `;
+        } else {
+            let rows = ""; 
+            basket.forEach((item, index) => { total += item.total; rows += `<tr><td style="text-align:center">${index + 1}</td><td>${item.prodName}</td><td style="text-align:center">${item.qty} ${item.unit}</td><td style="text-align:right">${item.price}</td><td style="text-align:right">${item.total.toFixed(0)}</td></tr>`; }); 
+            let final = total - discount; 
+            let discountRow = (discount > 0) ? `<tr><td colspan="4" style="text-align:right;">${txt('inv_disc')}:</td><td style="text-align:right">-${discount}</td></tr>` : ''; 
+            
+            document.getElementById('invoice-content').innerHTML = `
+                <div style="text-align:center;"><h2>${txt('inv_title')}</h2><p>${date}</p></div>
+                <p>${txt('inv_client')}: ${clientName}</p>
+                <table style="width:100%; border-collapse: collapse; margin-top: 10px; border:1px solid black;">
+                    <thead><tr><th style="border:1px solid black;">№</th><th style="border:1px solid black;">${txt('inv_tov')}</th><th style="border:1px solid black;">${txt('inv_kol')}</th><th style="border:1px solid black;">${txt('inv_price')}</th><th style="border:1px solid black;">${txt('inv_sum')}</th></tr></thead>
+                    <tbody>${rows}</tbody>
+                    <tfoot>${discountRow}<tr><td colspan="4" style="text-align:right; font-weight:bold;">${txt('inv_tot')}:</td><td style="font-weight:bold; text-align:right">${final.toFixed(0)}</td></tr></tfoot>
+                </table>`; 
+        }
+        document.getElementById('invoice-screen').style.display = 'block'; 
+    }
+
+    function closeInvoice() { document.getElementById('invoice-screen').style.display = 'none'; }
+    
+    function sendReport() { 
+        let rev = 0, debt = 0, exp = 0; 
+        sales.forEach(s => { if(!s.isReturned) { rev += s.paid; debt += (s.total - s.paid); } }); 
+        expenses.forEach(e => exp += e.amount); 
+        let msg = `${txt('wa_title')}\n${txt('wa_cash')}: ${rev.toFixed(0)} c\n${txt('wa_debt')}: ${debt.toFixed(0)} c\n${txt('wa_exp')}: ${exp.toFixed(0)} c\n----------------\n${txt('wa_net')}: ${(rev - exp).toFixed(0)} c`; 
+        window.open("https://wa.me/?text=" + encodeURIComponent(msg), '_blank'); 
+    }
+
+    async function exportData() { 
+        const data = { products, clients, sales, expenses, zakupList, suppliers }; 
+        const jsonString = JSON.stringify(data); 
+        const date = new Date().toISOString().slice(0,10); 
+        const fileName = `crm_backup_${date}.json`; 
+        
+        const blob = new Blob([jsonString], { type: "application/json" }); 
+        const url = URL.createObjectURL(blob); 
+        const a = document.createElement('a'); 
+        a.href = url; a.download = fileName; 
+        document.body.appendChild(a); a.click(); 
+        document.body.removeChild(a); 
+        alert(txt('msg_backup_ok')); 
+    }
+
+    function importDataFromFile(input) { const file = input.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = function(e) { try { const data = JSON.parse(e.target.result); if (data.products && data.sales) { if(confirm("Базаны алмаштырасызбы? Эски маалымат өчөт!")) { products = data.products; clients = data.clients || []; sales = data.sales; expenses = data.expenses || []; zakupList = data.zakupList || []; suppliers = data.suppliers || []; saveData(); alert(txt('msg_restore_ok')); } } else { alert(txt('msg_restore_err')); } } catch (err) { alert("Error: " + err); } }; reader.readAsText(file); }
+    function clearSalesOnly() { if(confirm(txt('msg_new_month'))) { sales = sales.filter(s => (s.total - (s.paid || 0)) > 0.1); expenses = []; saveData(); alert(txt('msg_new_month_ok')); } }
+    function clearZeroStock() { if(confirm(txt('msg_clear_zero'))) { products = products.filter(p => p.count > 0); saveData(); alert("OK"); } }
+    
+    // ============================================
+    // ⚠️ КООПСУЗ ТАЗАЛОО ФУНКЦИЯСЫ (FIXED) 
+    // ============================================
+    function clearAllData() {
+        if(confirm(txt('msg_clear_all'))) {
+            // 1. Маанилүү нерселерди сактап алабыз
+            const lang = localStorage.getItem('crm_lang');
+            const status = localStorage.getItem('crm_premium_status');
+            const myId = localStorage.getItem('crm_complex_id');
+            const time = localStorage.getItem('crm_start_time');
+
+            // 2. Баарын тазалайбыз
+            localStorage.clear();
+
+            // 3. Кайра калыбына келтиребиз
+            if(lang) localStorage.setItem('crm_lang', lang);
+            if(status) localStorage.setItem('crm_premium_status', status);
+            if(myId) localStorage.setItem('crm_complex_id', myId);
+            if(time) localStorage.setItem('crm_start_time', time);
+
+            location.reload();
+        }
+    }
+
+    function renderAll() { renderStock(); renderHistory(); renderBasket(); renderZakupPage(); renderClients(); }
+    function saveData() { localStorage.setItem('products', JSON.stringify(products)); localStorage.setItem('clients', JSON.stringify(clients)); localStorage.setItem('sales', JSON.stringify(sales)); localStorage.setItem('expenses', JSON.stringify(expenses)); localStorage.setItem('zakupList', JSON.stringify(zakupList)); localStorage.setItem('suppliers', JSON.stringify(suppliers)); renderAll(); }
+    
+    // БАШТАЛЫШЫ
+    updateUI();
+</script>
+</body>
+</html>
